@@ -1,0 +1,357 @@
+{
+  "version": 1,
+  "generatedAt": "2026-04-04T12:00:00.000Z",
+  "projectRoot": "/Users/demo/my-app",
+  "lastCommit": "abc123def456",
+  "gitBranch": "main",
+  "techStack": {
+    "primary": "TypeScript",
+    "languages": {
+      "TypeScript": 142,
+      "JavaScript": 8,
+      "CSS": 5,
+      "Markdown": 15
+    },
+    "frameworks": ["React", "Node.js", "Express"],
+    "packageManagers": ["pnpm"],
+    "testFrameworks": ["vitest"],
+    "buildTools": ["tsup", "vite"],
+    "runtime": "node",
+    "notes": "Monorepo with API server + React frontend"
+  },
+  "overall": {
+    "status": "yellow",
+    "score": 68,
+    "totalFiles": 170,
+    "analyzedFiles": 142,
+    "skippedFiles": 28,
+    "totalIssues": 12,
+    "byDimension": {
+      "silent-error-handling": 3,
+      "type-safety-escapes": 2,
+      "sensitive-data-exposure": 1,
+      "lack-of-authentication": 1,
+      "default-return-masking": 2,
+      "dead-code": 1,
+      "todo-fixme-debt": 1,
+      "hardcoded-configuration": 1
+    },
+    "bySeverity": {
+      "critical": 2,
+      "high": 5,
+      "medium": 3,
+      "low": 2
+    }
+  },
+  "tree": {
+    "name": "root",
+    "path": ".",
+    "type": "directory",
+    "status": "red",
+    "issueCount": 12,
+    "bySeverity": { "critical": 2, "high": 5, "medium": 3, "low": 2 },
+    "children": [
+      {
+        "name": "src",
+        "path": "src",
+        "type": "directory",
+        "status": "red",
+        "issueCount": 11,
+        "bySeverity": { "critical": 2, "high": 5, "medium": 2, "low": 2 },
+        "children": [
+          {
+            "name": "api",
+            "path": "src/api",
+            "type": "directory",
+            "status": "red",
+            "issueCount": 4,
+            "bySeverity": { "critical": 1, "high": 2, "medium": 0, "low": 1 },
+            "children": [
+              {
+                "name": "auth.ts",
+                "path": "src/api/auth.ts",
+                "type": "file",
+                "status": "red",
+                "issueCount": 3,
+                "bySeverity": { "critical": 1, "high": 2, "medium": 0, "low": 0 },
+                "issueIds": ["i001", "i002", "i003"],
+                "size": 2840,
+                "lines": 112
+              },
+              {
+                "name": "users.ts",
+                "path": "src/api/users.ts",
+                "type": "file",
+                "status": "yellow",
+                "issueCount": 1,
+                "bySeverity": { "critical": 0, "high": 0, "medium": 0, "low": 1 },
+                "issueIds": ["i012"],
+                "size": 1920,
+                "lines": 84
+              }
+            ]
+          },
+          {
+            "name": "db",
+            "path": "src/db",
+            "type": "directory",
+            "status": "red",
+            "issueCount": 3,
+            "bySeverity": { "critical": 1, "high": 1, "medium": 1, "low": 0 },
+            "children": [
+              {
+                "name": "client.ts",
+                "path": "src/db/client.ts",
+                "type": "file",
+                "status": "red",
+                "issueCount": 2,
+                "bySeverity": { "critical": 1, "high": 1, "medium": 0, "low": 0 },
+                "issueIds": ["i004", "i005"],
+                "size": 1540,
+                "lines": 68
+              },
+              {
+                "name": "migrations.ts",
+                "path": "src/db/migrations.ts",
+                "type": "file",
+                "status": "yellow",
+                "issueCount": 1,
+                "bySeverity": { "critical": 0, "high": 0, "medium": 1, "low": 0 },
+                "issueIds": ["i006"],
+                "size": 3200,
+                "lines": 134
+              }
+            ]
+          },
+          {
+            "name": "utils",
+            "path": "src/utils",
+            "type": "directory",
+            "status": "red",
+            "issueCount": 4,
+            "bySeverity": { "critical": 0, "high": 2, "medium": 1, "low": 1 },
+            "children": [
+              {
+                "name": "fetcher.ts",
+                "path": "src/utils/fetcher.ts",
+                "type": "file",
+                "status": "red",
+                "issueCount": 2,
+                "bySeverity": { "critical": 0, "high": 2, "medium": 0, "low": 0 },
+                "issueIds": ["i007", "i008"],
+                "size": 980,
+                "lines": 42
+              },
+              {
+                "name": "validator.ts",
+                "path": "src/utils/validator.ts",
+                "type": "file",
+                "status": "yellow",
+                "issueCount": 2,
+                "bySeverity": { "critical": 0, "high": 0, "medium": 1, "low": 1 },
+                "issueIds": ["i009", "i010"],
+                "size": 1120,
+                "lines": 56
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "tests",
+        "path": "tests",
+        "type": "directory",
+        "status": "yellow",
+        "issueCount": 1,
+        "bySeverity": { "critical": 0, "high": 0, "medium": 1, "low": 0 },
+        "children": [
+          {
+            "name": "auth.test.ts",
+            "path": "tests/auth.test.ts",
+            "type": "file",
+            "status": "yellow",
+            "issueCount": 1,
+            "bySeverity": { "critical": 0, "high": 0, "medium": 1, "low": 0 },
+            "issueIds": ["i011"],
+            "size": 2200,
+            "lines": 95
+          }
+        ]
+      },
+      {
+        "name": "README.md",
+        "path": "README.md",
+        "type": "file",
+        "status": "green",
+        "issueCount": 0,
+        "bySeverity": { "critical": 0, "high": 0, "medium": 0, "low": 0 },
+        "issueIds": [],
+        "size": 2400,
+        "lines": 87
+      }
+    ]
+  },
+  "issues": [
+    {
+      "id": "i001",
+      "file": "src/api/auth.ts",
+      "line": 12,
+      "dimension": "sensitive-data-exposure",
+      "category": "security",
+      "severity": "critical",
+      "title": "Hardcoded JWT secret in source code",
+      "description": "A JWT signing secret is hardcoded as a string literal. If this file is ever committed to a public repo or leaked, anyone can forge valid tokens. Secrets should always come from environment variables or a secret manager.",
+      "codeSnippet": "const JWT_SECRET = 'super-secret-key-do-not-share'\n\nexport function signToken(payload) {\n  return jwt.sign(payload, JWT_SECRET)\n}",
+      "suggestion": "Load JWT_SECRET from process.env.JWT_SECRET with a startup check that errors if missing. Rotate the current secret since it's been committed.",
+      "references": [
+        "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"
+      ]
+    },
+    {
+      "id": "i002",
+      "file": "src/api/auth.ts",
+      "line": 48,
+      "endLine": 52,
+      "dimension": "silent-error-handling",
+      "category": "correctness",
+      "severity": "high",
+      "title": "Empty catch block in login flow",
+      "description": "The login handler silently catches and ignores errors from verifyPassword(). If bcrypt.compare throws (e.g., corrupted hash, missing field), the function returns success without authenticating anyone.",
+      "codeSnippet": "try {\n  const valid = await verifyPassword(input, hash)\n  if (valid) return createSession(user)\n} catch {}\nreturn { error: 'invalid credentials' }",
+      "suggestion": "Log the error with context and return a proper failure — or let it propagate so the framework's error handler catches it. Never silently suppress auth errors.",
+      "references": []
+    },
+    {
+      "id": "i003",
+      "file": "src/api/auth.ts",
+      "line": 74,
+      "dimension": "default-return-masking",
+      "category": "correctness",
+      "severity": "high",
+      "title": "getUser returns null on any error",
+      "description": "getUser() wraps the database call in try/catch and returns null on any failure. Callers can't distinguish 'user not found' from 'database down' — both look the same, which masks real incidents.",
+      "codeSnippet": "async function getUser(id: string) {\n  try {\n    return await db.users.findOne({ id })\n  } catch {\n    return null  // hides DB errors\n  }\n}",
+      "suggestion": "Let database errors propagate. Return null only when the user is genuinely not found (db returns no rows).",
+      "references": []
+    },
+    {
+      "id": "i004",
+      "file": "src/db/client.ts",
+      "line": 28,
+      "dimension": "input-validation-gaps",
+      "category": "security",
+      "severity": "critical",
+      "title": "SQL injection via string concatenation",
+      "description": "The searchUsers function builds a SQL query by concatenating user input directly into the query string. This is a classic SQL injection vulnerability — an attacker can pass a malicious search term to exfiltrate the entire users table.",
+      "codeSnippet": "export async function searchUsers(term: string) {\n  return db.query(`SELECT * FROM users WHERE name LIKE '%${term}%'`)\n}",
+      "suggestion": "Use parameterized queries: `db.query('SELECT * FROM users WHERE name LIKE $1', ['%' + term + '%'])`. Most ORMs do this automatically.",
+      "references": [
+        "https://owasp.org/www-community/attacks/SQL_Injection"
+      ]
+    },
+    {
+      "id": "i005",
+      "file": "src/db/client.ts",
+      "line": 55,
+      "dimension": "unhandled-async",
+      "category": "correctness",
+      "severity": "high",
+      "title": "Floating promise — connection.close() not awaited",
+      "description": "connection.close() returns a promise but is not awaited or .then()'d. If close() throws or fails to flush, the function returns success and the error is silently dropped. The connection may not actually be closed.",
+      "codeSnippet": "export function shutdown() {\n  connection.close()  // missing await\n  console.log('shut down')\n}",
+      "suggestion": "Mark shutdown async and await the close: `async function shutdown() { await connection.close() }`.",
+      "references": []
+    },
+    {
+      "id": "i006",
+      "file": "src/db/migrations.ts",
+      "line": 89,
+      "dimension": "complexity-hotspots",
+      "category": "maintainability",
+      "severity": "medium",
+      "title": "High cyclomatic complexity in runMigrations",
+      "description": "runMigrations() has a cyclomatic complexity of 18 (threshold: 10). It has 4 nested try/catch blocks, 6 if/else branches, and a switch with 8 cases. This is very hard to reason about and test.",
+      "codeSnippet": "async function runMigrations() {\n  // 45 lines with 18 decision points\n  ...\n}",
+      "suggestion": "Split into smaller functions: one per migration step. Use a table-driven approach instead of the switch.",
+      "references": []
+    },
+    {
+      "id": "i007",
+      "file": "src/utils/fetcher.ts",
+      "line": 15,
+      "dimension": "silent-error-handling",
+      "category": "correctness",
+      "severity": "high",
+      "title": ".catch(() => []) hides network failures",
+      "description": "fetchAll() returns an empty array when the fetch fails. Callers assume 'no results' instead of 'network failure' and show an empty state — bugs like missing pagination or API outages become invisible.",
+      "codeSnippet": "export async function fetchAll(url: string) {\n  return fetch(url).then(r => r.json()).catch(() => [])\n}",
+      "suggestion": "Either let the error propagate, or return a tagged result: `{ ok: false, error }` vs `{ ok: true, data }`.",
+      "references": []
+    },
+    {
+      "id": "i008",
+      "file": "src/utils/fetcher.ts",
+      "line": 32,
+      "dimension": "type-safety-escapes",
+      "category": "maintainability",
+      "severity": "high",
+      "title": "Double cast 'as unknown as User[]'",
+      "description": "The response is double-cast to User[] without any runtime validation. If the API shape changes, every consumer sees type-safe access to fields that don't exist at runtime — crashes in production.",
+      "codeSnippet": "const users = response.data as unknown as User[]\nreturn users.map(u => u.email.toLowerCase())",
+      "suggestion": "Use a runtime schema (Zod, valibot, typebox) to validate the shape and narrow to User[] safely.",
+      "references": []
+    },
+    {
+      "id": "i009",
+      "file": "src/utils/validator.ts",
+      "line": 22,
+      "dimension": "dead-code",
+      "category": "maintainability",
+      "severity": "medium",
+      "title": "Exported validateOldFormat has no callers",
+      "description": "validateOldFormat is exported but no file imports it. It was likely left behind after a refactor. 38 lines of unused code.",
+      "codeSnippet": "export function validateOldFormat(input: unknown): boolean {\n  // 38 lines of logic with no callers\n}",
+      "suggestion": "Delete the function. If you need it again, git history has it.",
+      "references": []
+    },
+    {
+      "id": "i010",
+      "file": "src/utils/validator.ts",
+      "line": 44,
+      "dimension": "todo-fixme-debt",
+      "category": "maintainability",
+      "severity": "low",
+      "title": "Stale TODO from 8 months ago",
+      "description": "A TODO marker from git blame shows 8 months ago with no progress. Marker says 'TODO: add email format check' — the function ships without validation.",
+      "codeSnippet": "// TODO: add email format check before calling API\nreturn input.email",
+      "suggestion": "Either implement the check (use a real email regex or library) or remove the comment if it's no longer relevant.",
+      "references": []
+    },
+    {
+      "id": "i011",
+      "file": "tests/auth.test.ts",
+      "line": 32,
+      "dimension": "test-coverage",
+      "category": "quality",
+      "severity": "medium",
+      "title": "Mock always returns success — test doesn't exercise failure path",
+      "description": "The mock for verifyPassword is hardcoded to return true. The test file has happy-path coverage but zero tests for invalid credentials, expired tokens, or locked accounts. The auth flow's failure paths are untested.",
+      "codeSnippet": "vi.mock('./auth', () => ({\n  verifyPassword: () => true  // always succeeds\n}))",
+      "suggestion": "Add tests for wrong password, missing user, and rate-limited cases. Use a mock that accepts the test input instead of always returning true.",
+      "references": []
+    },
+    {
+      "id": "i012",
+      "file": "src/api/users.ts",
+      "line": 18,
+      "dimension": "hardcoded-configuration",
+      "category": "quality",
+      "severity": "low",
+      "title": "Magic number: 300000 timeout",
+      "description": "A 300000ms timeout is hardcoded inline. No comment explaining what it represents — readers have to compute 300000/1000/60 = 5 minutes.",
+      "codeSnippet": "setTimeout(cleanupStaleUsers, 300000)",
+      "suggestion": "Extract to a named constant: `const STALE_USER_CLEANUP_INTERVAL_MS = 5 * 60 * 1000`",
+      "references": []
+    }
+  ]
+}

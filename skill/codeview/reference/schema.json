@@ -1,0 +1,99 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "CodeView Report",
+  "description": "Code health report produced by the codeview Claude Code skill",
+  "type": "object",
+  "required": ["version", "generatedAt", "projectRoot", "techStack", "overall", "tree", "issues"],
+  "properties": {
+    "version": { "type": "integer", "const": 1 },
+    "generatedAt": { "type": "string", "format": "date-time" },
+    "projectRoot": { "type": "string" },
+    "lastCommit": { "type": "string" },
+    "gitBranch": { "type": "string" },
+    "techStack": {
+      "type": "object",
+      "required": ["primary", "languages"],
+      "properties": {
+        "primary": { "type": "string" },
+        "languages": { "type": "object", "additionalProperties": { "type": "integer" } },
+        "frameworks": { "type": "array", "items": { "type": "string" } },
+        "packageManagers": { "type": "array", "items": { "type": "string" } },
+        "testFrameworks": { "type": "array", "items": { "type": "string" } },
+        "buildTools": { "type": "array", "items": { "type": "string" } },
+        "runtime": { "type": "string" },
+        "notes": { "type": "string" }
+      }
+    },
+    "overall": {
+      "type": "object",
+      "required": ["status", "score", "totalFiles", "analyzedFiles", "totalIssues", "byDimension", "bySeverity"],
+      "properties": {
+        "status": { "type": "string", "enum": ["green", "yellow", "red"] },
+        "score": { "type": "number", "minimum": 0, "maximum": 100 },
+        "totalFiles": { "type": "integer" },
+        "analyzedFiles": { "type": "integer" },
+        "skippedFiles": { "type": "integer" },
+        "totalIssues": { "type": "integer" },
+        "byDimension": { "type": "object", "additionalProperties": { "type": "integer" } },
+        "bySeverity": {
+          "type": "object",
+          "properties": {
+            "critical": { "type": "integer" },
+            "high": { "type": "integer" },
+            "medium": { "type": "integer" },
+            "low": { "type": "integer" }
+          }
+        }
+      }
+    },
+    "tree": { "$ref": "#/definitions/treeNode" },
+    "issues": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/issue" }
+    }
+  },
+  "definitions": {
+    "treeNode": {
+      "type": "object",
+      "required": ["name", "path", "type", "status", "issueCount"],
+      "properties": {
+        "name": { "type": "string" },
+        "path": { "type": "string" },
+        "type": { "type": "string", "enum": ["directory", "file"] },
+        "status": { "type": "string", "enum": ["green", "yellow", "red"] },
+        "issueCount": { "type": "integer" },
+        "bySeverity": {
+          "type": "object",
+          "properties": {
+            "critical": { "type": "integer" },
+            "high": { "type": "integer" },
+            "medium": { "type": "integer" },
+            "low": { "type": "integer" }
+          }
+        },
+        "children": { "type": "array", "items": { "$ref": "#/definitions/treeNode" } },
+        "issueIds": { "type": "array", "items": { "type": "string" } },
+        "size": { "type": "integer" },
+        "lines": { "type": "integer" }
+      }
+    },
+    "issue": {
+      "type": "object",
+      "required": ["id", "file", "line", "dimension", "category", "severity", "title", "description"],
+      "properties": {
+        "id": { "type": "string" },
+        "file": { "type": "string" },
+        "line": { "type": "integer", "minimum": 1 },
+        "endLine": { "type": "integer" },
+        "dimension": { "type": "string" },
+        "category": { "type": "string", "enum": ["security", "correctness", "maintainability", "quality"] },
+        "severity": { "type": "string", "enum": ["critical", "high", "medium", "low"] },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "codeSnippet": { "type": "string" },
+        "suggestion": { "type": "string" },
+        "references": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

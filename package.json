@@ -1,0 +1,25 @@
+{
+  "name": "codeview",
+  "version": "0.1.0",
+  "description": "Code health dashboard for AI-assisted codebases. Claude Code generates the analysis, this app visualizes it.",
+  "bin": {
+    "codeview": "./bin/codeview"
+  },
+  "files": [
+    "bin",
+    "app",
+    "README.md",
+    "SCHEMA.md"
+  ],
+  "keywords": [
+    "code-quality",
+    "code-health",
+    "security",
+    "claude-code",
+    "ai-assisted-development"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

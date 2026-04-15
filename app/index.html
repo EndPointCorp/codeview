@@ -1,0 +1,2136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CodeView — Code Health Dashboard</title>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --surface-hover: #181825;
+    --border: #1e1e2e;
+    --border-strong: #2a2a3a;
+    --text: #c9d1d9;
+    --text-dim: #6e7681;
+    --text-bright: #e6edf3;
+    --accent: #58a6ff;
+    --green: #3fb950;
+    --yellow: #d29922;
+    --orange: #db6d28;
+    --red: #f85149;
+    --purple: #bc8cff;
+    --mono: 'SF Mono', 'Fira Code', 'JetBrains Mono', 'Menlo', monospace;
+    --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 13px;
+    line-height: 1.5;
+    display: flex;
+    flex-direction: column;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* ============ HEADER ============ */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo h1 {
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .logo h1 span { color: var(--accent); }
+  .logo .tagline {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-left: 12px;
+  }
+
+  .overall-badge {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .score {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    font-family: var(--mono);
+  }
+  .score-value {
+    font-size: 22px;
+    font-weight: 700;
+  }
+  .score-value.green { color: var(--green); }
+  .score-value.yellow { color: var(--yellow); }
+  .score-value.red { color: var(--red); }
+  .score-label {
+    font-size: 11px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .status-pill {
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-family: var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 600;
+  }
+  .status-pill.green { background: #0f2419; color: var(--green); }
+  .status-pill.yellow { background: #24200f; color: var(--yellow); }
+  .status-pill.red { background: #240f0f; color: var(--red); }
+
+  /* ============ TECH STACK BAR ============ */
+  .stack-bar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 24px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    font-size: 12px;
+    flex-shrink: 0;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+  .stack-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-dim);
+  }
+  .stack-item strong {
+    color: var(--text-bright);
+    font-weight: 500;
+  }
+  .stack-sep {
+    color: var(--border-strong);
+  }
+  .stack-tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 3px;
+    background: var(--border);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 10px;
+    margin-right: 4px;
+  }
+
+  /* ============ SEVERITY BAR ============ */
+  .severity-bar {
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+  .sev-count {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+  }
+  .sev-count .count { font-weight: 600; }
+  .sev-count.critical .count { color: var(--red); }
+  .sev-count.high .count { color: var(--orange); }
+  .sev-count.medium .count { color: var(--yellow); }
+  .sev-count.low .count { color: var(--text-dim); }
+  .sev-count .label {
+    color: var(--text-dim);
+    text-transform: uppercase;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+  }
+  .sev-sep { color: var(--border-strong); }
+  .file-stat {
+    margin-left: auto;
+    color: var(--text-dim);
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+
+  /* ============ MAIN LAYOUT ============ */
+  .main {
+    flex: 1;
+    display: flex;
+    overflow: hidden;
+  }
+  .tree-panel {
+    width: 420px;
+    min-width: 280px;
+    max-width: 600px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .tree-header {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-dim);
+    font-weight: 500;
+    flex-shrink: 0;
+  }
+  .tree-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 6px 0;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .tree-body::-webkit-scrollbar { width: 8px; }
+  .tree-body::-webkit-scrollbar-track { background: var(--surface); }
+  .tree-body::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+  .tree-body::-webkit-scrollbar-thumb:hover { background: #444; }
+
+  .tree-node {
+    display: flex;
+    align-items: center;
+    padding: 3px 14px;
+    cursor: pointer;
+    user-select: none;
+    gap: 6px;
+    border-left: 2px solid transparent;
+  }
+  .tree-node:hover { background: var(--surface-hover); }
+  .tree-node.selected {
+    background: #1b2a3a;
+    border-left-color: var(--accent);
+  }
+  .tree-node.selected .tree-name { color: var(--text-bright); }
+
+  .tree-indent {
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .tree-caret {
+    width: 12px;
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 10px;
+    flex-shrink: 0;
+  }
+  .tree-caret.invisible { visibility: hidden; }
+  .tree-icon {
+    flex-shrink: 0;
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+  .tree-name {
+    flex: 1;
+    color: var(--text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tree-count {
+    font-size: 10px;
+    color: var(--text-dim);
+    font-family: var(--mono);
+    flex-shrink: 0;
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: inline-block;
+  }
+  .dot.green { background: var(--green); }
+  .dot.yellow { background: var(--yellow); }
+  .dot.red { background: var(--red); box-shadow: 0 0 6px rgba(248, 81, 73, 0.4); }
+
+  /* ============ DETAIL PANEL ============ */
+  .detail-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .detail-header {
+    padding: 14px 24px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .detail-title {
+    font-family: var(--mono);
+    font-size: 15px;
+    color: var(--text-bright);
+    margin-bottom: 4px;
+    word-break: break-all;
+  }
+  .detail-meta {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+  .detail-meta span { display: flex; align-items: center; gap: 4px; }
+
+  .detail-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 24px 24px;
+  }
+  .detail-body::-webkit-scrollbar { width: 8px; }
+  .detail-body::-webkit-scrollbar-track { background: var(--bg); }
+  .detail-body::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+
+  .detail-empty {
+    color: var(--text-dim);
+    font-style: italic;
+    padding: 40px 0;
+    text-align: center;
+  }
+
+  .issue {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+  .issue-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .issue-sev {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 9px;
+    font-family: var(--mono);
+    text-transform: uppercase;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    flex-shrink: 0;
+  }
+  .issue-sev.critical { background: #3a0f0f; color: var(--red); }
+  .issue-sev.high { background: #3a1f0f; color: var(--orange); }
+  .issue-sev.medium { background: #3a2e0f; color: var(--yellow); }
+  .issue-sev.low { background: #1f1f2a; color: var(--text-dim); }
+  .issue-title {
+    flex: 1;
+    color: var(--text-bright);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .issue-location {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-dim);
+    flex-shrink: 0;
+  }
+  .issue-dimension {
+    display: inline-block;
+    padding: 2px 6px;
+    background: var(--border);
+    color: var(--text);
+    border-radius: 3px;
+    font-family: var(--mono);
+    font-size: 9px;
+    flex-shrink: 0;
+  }
+  .issue-body {
+    padding: 12px 16px;
+  }
+  .issue-desc {
+    color: var(--text);
+    margin-bottom: 10px;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  .issue-snippet {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 10px 12px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-bright);
+    white-space: pre;
+    overflow-x: auto;
+    margin-bottom: 10px;
+    line-height: 1.5;
+  }
+  .issue-suggestion {
+    background: #0f1f14;
+    border-left: 2px solid var(--green);
+    padding: 10px 12px;
+    font-size: 12px;
+    color: var(--text);
+    margin-bottom: 10px;
+  }
+  .issue-suggestion strong {
+    color: var(--green);
+    text-transform: uppercase;
+    font-size: 9px;
+    letter-spacing: 0.06em;
+    display: block;
+    margin-bottom: 4px;
+  }
+  .issue-refs {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 11px;
+  }
+  .issue-refs a {
+    color: var(--text-dim);
+    word-break: break-all;
+  }
+  .issue-refs a:hover { color: var(--accent); }
+
+  /* ============ DIRECTORY SUMMARY ============ */
+  .dir-summary h2 {
+    font-size: 13px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 12px;
+    font-weight: 500;
+  }
+  .dir-stats {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .dir-stat {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px 16px;
+  }
+  .dir-stat .stat-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-dim);
+    margin-bottom: 4px;
+  }
+  .dir-stat .stat-value {
+    font-family: var(--mono);
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--text-bright);
+  }
+  .dir-stat .stat-value.green { color: var(--green); }
+  .dir-stat .stat-value.yellow { color: var(--yellow); }
+  .dir-stat .stat-value.red { color: var(--red); }
+
+  /* ============ PROJECT OVERVIEW ============ */
+  .overview-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .overview-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 16px 18px;
+  }
+  .overview-card h3 {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-dim);
+    margin-bottom: 12px;
+    font-weight: 500;
+  }
+  .kv-row {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font-size: 12px;
+    padding: 4px 0;
+    border-bottom: 1px dashed var(--border);
+  }
+  .kv-row:last-child { border-bottom: none; }
+  .kv-row .k {
+    color: var(--text-dim);
+    min-width: 100px;
+    font-family: var(--mono);
+    font-size: 11px;
+    flex-shrink: 0;
+  }
+  .kv-row .v {
+    color: var(--text-bright);
+    font-family: var(--mono);
+    word-break: break-word;
+  }
+  .kv-row .v.mono-strong {
+    font-weight: 600;
+  }
+  .tech-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .tech-tags .tech-tag {
+    background: var(--bg);
+    border: 1px solid var(--border-strong);
+    color: var(--text);
+    padding: 3px 9px;
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+  .health-hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .health-hero .big-score {
+    font-family: var(--mono);
+    font-size: 42px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .health-hero .big-score.green { color: var(--green); }
+  .health-hero .big-score.yellow { color: var(--yellow); }
+  .health-hero .big-score.red { color: var(--red); }
+  .health-hero .big-score-label {
+    font-size: 10px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-left: 2px;
+  }
+  .health-hero .big-status {
+    padding: 6px 14px;
+    border-radius: 14px;
+    font-size: 11px;
+    font-family: var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 700;
+  }
+  .health-hero .big-status.green { background: #0f2419; color: var(--green); }
+  .health-hero .big-status.yellow { background: #24200f; color: var(--yellow); }
+  .health-hero .big-status.red { background: #240f0f; color: var(--red); }
+  .sev-breakdown {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  .sev-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 10px 12px;
+    text-align: center;
+  }
+  .sev-box .num {
+    font-family: var(--mono);
+    font-size: 20px;
+    font-weight: 600;
+    display: block;
+  }
+  .sev-box.critical .num { color: var(--red); }
+  .sev-box.high .num { color: var(--orange); }
+  .sev-box.medium .num { color: var(--yellow); }
+  .sev-box.low .num { color: var(--text-dim); }
+  .sev-box .label {
+    font-size: 9px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    display: block;
+    margin-top: 4px;
+  }
+
+  /* Top dimensions bar chart */
+  .dim-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 0;
+    font-size: 12px;
+  }
+  .dim-row .dim-name {
+    flex-shrink: 0;
+    width: 180px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dim-row .dim-bar-wrap {
+    flex: 1;
+    height: 14px;
+    background: var(--bg);
+    border-radius: 7px;
+    overflow: hidden;
+    position: relative;
+  }
+  .dim-row .dim-bar-fill {
+    height: 100%;
+    border-radius: 7px;
+    transition: width 0.2s ease;
+  }
+  .dim-row .dim-bar-fill.security { background: var(--red); }
+  .dim-row .dim-bar-fill.correctness { background: var(--orange); }
+  .dim-row .dim-bar-fill.maintainability { background: var(--accent); }
+  .dim-row .dim-bar-fill.quality { background: var(--purple); }
+  .dim-row .dim-count {
+    flex-shrink: 0;
+    width: 32px;
+    text-align: right;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    font-weight: 600;
+  }
+  .dim-legend {
+    display: flex;
+    gap: 14px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    font-size: 10px;
+    color: var(--text-dim);
+  }
+  .dim-legend .leg-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .dim-legend .leg-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+  }
+  .dim-legend .leg-dot.security { background: var(--red); }
+  .dim-legend .leg-dot.correctness { background: var(--orange); }
+  .dim-legend .leg-dot.maintainability { background: var(--accent); }
+  .dim-legend .leg-dot.quality { background: var(--purple); }
+
+  /* Top problem files */
+  .problem-files {
+    display: flex;
+    flex-direction: column;
+  }
+  .problem-file-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    font-size: 12px;
+    border-bottom: 1px dashed var(--border);
+    cursor: pointer;
+    transition: background 0.12s;
+    padding-left: 8px;
+    padding-right: 8px;
+    margin: 0 -8px;
+    border-radius: 4px;
+  }
+  .problem-file-row:last-child { border-bottom: none; }
+  .problem-file-row:hover {
+    background: var(--surface-hover);
+  }
+  .problem-file-row .pf-path {
+    flex: 1;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-bright);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .problem-file-row .pf-count {
+    flex-shrink: 0;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-dim);
+  }
+  .problem-file-row .pf-sev {
+    flex-shrink: 0;
+    display: flex;
+    gap: 3px;
+  }
+  .problem-file-row .pf-sev span {
+    display: inline-block;
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .problem-file-row .pf-sev .c { background: #3a0f0f; color: var(--red); }
+  .problem-file-row .pf-sev .h { background: #3a1f0f; color: var(--orange); }
+  .problem-file-row .pf-sev .m { background: #3a2e0f; color: var(--yellow); }
+  .problem-file-row .pf-sev .l { background: #1f1f2a; color: var(--text-dim); }
+
+  /* ============ LOADING / ERROR ============ */
+  .loading, .error {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    color: var(--text-dim);
+    padding: 40px;
+    text-align: center;
+  }
+  .error { color: var(--red); }
+  .loading .content, .error .content { max-width: 500px; }
+  .error code {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text);
+  }
+
+  footer {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 6px 24px;
+    font-size: 10px;
+    color: var(--text-dim);
+    font-family: var(--mono);
+    display: flex;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  /* ============ ONBOARDING ============ */
+  .onboard {
+    flex: 1;
+    overflow-y: auto;
+    padding: 40px 20px;
+    /* Flex-start alignment so tall cards are scrollable without clipping at the top.
+       We center horizontally with margin auto on the card itself. */
+  }
+  .onboard-card {
+    max-width: 640px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  .onboard-title {
+    font-size: 24px;
+    font-weight: 600;
+    color: var(--text-bright);
+    margin-bottom: 8px;
+    letter-spacing: -0.01em;
+  }
+  .onboard-subtitle {
+    color: var(--text-dim);
+    font-size: 14px;
+    margin-bottom: 28px;
+    line-height: 1.6;
+  }
+  .onboard-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 18px 20px;
+    margin-bottom: 16px;
+  }
+  .onboard-section h3 {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-dim);
+    margin-bottom: 12px;
+    font-weight: 500;
+  }
+  .onboard-form {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .onboard-input {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border-strong);
+    border-radius: 5px;
+    padding: 10px 14px;
+    color: var(--text-bright);
+    font-family: var(--mono);
+    font-size: 12px;
+    outline: none;
+  }
+  .onboard-input:focus {
+    border-color: var(--accent);
+  }
+  .onboard-button {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 5px;
+    padding: 10px 18px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: var(--sans);
+    transition: opacity 0.15s;
+  }
+  .onboard-button:hover { opacity: 0.9; }
+  .onboard-button.secondary {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+  }
+  .onboard-button.secondary:hover {
+    background: var(--surface-hover);
+  }
+  .onboard-hint {
+    font-size: 11px;
+    color: var(--text-dim);
+    font-family: var(--mono);
+    line-height: 1.6;
+  }
+  .onboard-hint code {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 1px 5px;
+    border-radius: 3px;
+    color: var(--accent);
+  }
+  .onboard-error {
+    background: #240f0f;
+    border: 1px solid #3a1b1b;
+    color: var(--red);
+    padding: 10px 14px;
+    border-radius: 5px;
+    font-size: 12px;
+    margin-bottom: 12px;
+    display: none;
+  }
+  .onboard-error.visible { display: block; }
+  .recent-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .recent-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 10px 14px;
+    font-family: var(--mono);
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .recent-item:hover {
+    background: var(--surface-hover);
+    border-color: var(--accent);
+  }
+  .recent-item .recent-path {
+    color: var(--text-bright);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .recent-item .recent-arrow {
+    color: var(--text-dim);
+    font-size: 14px;
+    flex-shrink: 0;
+    margin-left: 12px;
+  }
+  .recent-empty {
+    font-size: 11px;
+    color: var(--text-dim);
+    font-style: italic;
+    padding: 6px 0;
+  }
+  .divider-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 20px 0;
+  }
+  .divider-row .divider {
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+  .divider-row .or {
+    color: var(--text-dim);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  /* ============ FILE BROWSER ============ */
+  .browser-path {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 10px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    padding: 8px 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+  .browser-path .seg {
+    color: var(--accent);
+    cursor: pointer;
+  }
+  .browser-path .seg:hover { text-decoration: underline; }
+  .browser-path .sep { color: var(--border-strong); }
+  .browser-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .browser-toolbar .home-btn {
+    background: var(--bg);
+    border: 1px solid var(--border-strong);
+    color: var(--text);
+    padding: 6px 12px;
+    border-radius: 4px;
+    font-size: 11px;
+    cursor: pointer;
+    font-family: var(--mono);
+  }
+  .browser-toolbar .home-btn:hover { background: var(--surface-hover); }
+  .browser-toolbar .current-status {
+    flex: 1;
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+  .browser-toolbar .current-status .ok {
+    color: var(--green);
+    font-weight: 500;
+  }
+  .browser-toolbar .open-btn {
+    background: var(--green);
+    color: #0a1f10;
+    border: none;
+    padding: 6px 14px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: var(--sans);
+  }
+  .browser-toolbar .open-btn:hover { opacity: 0.9; }
+  .browser-toolbar .open-btn[disabled] {
+    background: var(--border);
+    color: var(--text-dim);
+    cursor: not-allowed;
+  }
+  .browser-list {
+    max-height: 320px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--bg);
+  }
+  .browser-list::-webkit-scrollbar { width: 8px; }
+  .browser-list::-webkit-scrollbar-track { background: var(--bg); }
+  .browser-list::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+  .browser-entry {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    cursor: pointer;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text);
+    border-bottom: 1px solid var(--border);
+  }
+  .browser-entry:last-child { border-bottom: none; }
+  .browser-entry:hover { background: var(--surface-hover); }
+  .browser-entry.has-report { color: var(--text-bright); }
+  .browser-entry .entry-icon {
+    color: var(--text-dim);
+    flex-shrink: 0;
+    width: 14px;
+  }
+  .browser-entry.has-report .entry-icon { color: var(--green); }
+  .browser-entry .entry-name { flex: 1; }
+  .browser-entry .entry-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    flex-shrink: 0;
+  }
+  .browser-empty {
+    padding: 14px;
+    color: var(--text-dim);
+    font-size: 11px;
+    text-align: center;
+    font-style: italic;
+  }
+
+  /* ============ PROJECT SWITCHER (header button) ============ */
+  .project-link {
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 6px;
+    border-radius: 3px;
+    transition: background 0.15s;
+    color: var(--text-dim);
+  }
+  .project-link:hover {
+    background: var(--surface-hover);
+    color: var(--accent);
+  }
+  .project-link .swap-icon {
+    font-size: 10px;
+    opacity: 0.6;
+  }
+
+  /* ============ SCAN AGE INDICATOR ============ */
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .scan-age {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    cursor: help;
+  }
+  .scan-age .dot-indicator {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+  }
+  .scan-age.stale .dot-indicator { background: var(--yellow); }
+  .scan-age.very-stale .dot-indicator { background: var(--orange); }
+
+  /* ============ INFO BANNER ============ */
+  .info-banner {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 24px;
+    font-size: 11px;
+    color: var(--text-dim);
+    font-family: var(--mono);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .info-banner .icon {
+    color: var(--accent);
+    font-size: 12px;
+  }
+  .info-banner code {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 1px 5px;
+    border-radius: 3px;
+    color: var(--accent);
+  }
+  .info-banner.stale {
+    background: #24200f;
+    border-color: #3a2e1b;
+    color: var(--yellow);
+  }
+  .info-banner.stale .icon { color: var(--yellow); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <h1><span>Code</span>View</h1>
+    <span class="tagline project-link" id="project-root" title="Click to change project">
+      loading...
+      <span class="swap-icon">⇄</span>
+    </span>
+  </div>
+  <div class="header-actions">
+    <div class="scan-age" id="scan-age" style="display: none" title="To update the report, run /codeview in Claude Code from this project directory">
+      <span class="dot-indicator"></span>
+      <span id="scan-age-text">—</span>
+    </div>
+    <div class="overall-badge">
+      <div class="score">
+        <span class="score-value" id="score-value">—</span>
+        <span class="score-label">/ 100</span>
+      </div>
+      <span class="status-pill" id="status-pill">—</span>
+    </div>
+  </div>
+</header>
+
+<div class="stack-bar" id="stack-bar">
+  <div class="loading" style="padding: 0; color: var(--text-dim);">Waiting for report...</div>
+</div>
+
+<div class="severity-bar" id="severity-bar"></div>
+
+<div class="info-banner" id="info-banner" style="display: none">
+  <span class="icon">ℹ</span>
+  <span id="info-banner-text">To update the report, run <code>/codeview</code> in Claude Code from this project directory. The app will pick up changes automatically.</span>
+</div>
+
+<div class="main" id="main-content"></div>
+
+<footer>
+  <span>CodeView · code health for AI-assisted codebases</span>
+  <span id="generated-at"></span>
+</footer>
+
+<script>
+// ============================================================
+// State + report loading
+// ============================================================
+let report = null;
+let serverState = null;
+let flatTree = [];
+let collapsed = new Set();
+let selectedPath = null;
+let lastGeneratedAt = null;
+let onboardingActive = false;
+
+async function fetchServerState() {
+  try {
+    const res = await fetch('/api/state', { cache: 'no-store' });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+async function fetchRecentProjects() {
+  try {
+    const res = await fetch('/api/recent-projects', { cache: 'no-store' });
+    if (!res.ok) return [];
+    const data = await res.json();
+    return data.projects || [];
+  } catch {
+    return [];
+  }
+}
+
+async function fetchBrowse(targetPath) {
+  const qp = targetPath ? '?path=' + encodeURIComponent(targetPath) : '';
+  try {
+    const res = await fetch('/api/browse' + qp, { cache: 'no-store' });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Cannot browse directory');
+    return data;
+  } catch (err) {
+    throw err;
+  }
+}
+
+async function selectProject(projectRoot) {
+  const res = await fetch('/api/select-project', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ projectRoot })
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Failed to select project');
+  return data;
+}
+
+async function selectDemo() {
+  const res = await fetch('/api/select-demo', { method: 'POST' });
+  return res.json();
+}
+
+async function clearProjectOnServer() {
+  try {
+    await fetch('/api/clear-project', { method: 'POST' });
+  } catch { /* non-fatal */ }
+}
+
+async function loadReport() {
+  const prevHasReport = serverState && serverState.hasReport;
+
+  // Always fetch server state first
+  serverState = await fetchServerState();
+  if (!serverState || !serverState.hasReport) {
+    report = null;
+    lastGeneratedAt = null;
+    // Only (re)render onboarding if we weren't already showing it
+    if (prevHasReport !== false || !onboardingActive) {
+      await renderOnboarding();
+    }
+    return;
+  }
+
+  // Report is active — fetch it
+  try {
+    const res = await fetch('/report.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) {
+      report = null;
+      lastGeneratedAt = null;
+      await renderOnboarding();
+      return;
+    }
+    const newReport = await res.json();
+
+    // If the report hasn't changed AND we're already showing it, skip the re-render
+    // entirely. This prevents the UI from jumping back to root every 30 seconds.
+    if (
+      lastGeneratedAt === newReport.generatedAt &&
+      prevHasReport &&
+      !onboardingActive &&
+      serverState.projectRoot === (report && report.projectRoot)
+    ) {
+      return;
+    }
+
+    lastGeneratedAt = newReport.generatedAt;
+    report = newReport;
+    onboardingActive = false;
+    renderAll();
+  } catch {
+    report = null;
+    lastGeneratedAt = null;
+    await renderOnboarding();
+  }
+}
+
+// ============================================================
+// Onboarding screen (with directory browser)
+// ============================================================
+let browsePath = null;   // current directory shown in the browser
+let browseHome = null;
+
+async function renderOnboarding() {
+  onboardingActive = true;
+
+  // Hide all the dashboard-specific chrome — the onboarding card carries its own context.
+  const scanAge = document.getElementById('scan-age');
+  const banner = document.getElementById('info-banner');
+  const stackBar = document.getElementById('stack-bar');
+  const severityBar = document.getElementById('severity-bar');
+  if (scanAge) scanAge.style.display = 'none';
+  if (banner) banner.style.display = 'none';
+  if (stackBar) stackBar.style.display = 'none';
+  if (severityBar) severityBar.style.display = 'none';
+
+  // Header: project label becomes plain "no project selected"
+  const projRoot = document.getElementById('project-root');
+  projRoot.innerHTML = 'no project selected';
+  projRoot.classList.remove('project-link');
+  projRoot.removeAttribute('title');
+  projRoot.onclick = null;
+
+  document.getElementById('score-value').textContent = '—';
+  document.getElementById('score-value').className = 'score-value';
+  const pill = document.getElementById('status-pill');
+  pill.textContent = '—';
+  pill.className = 'status-pill';
+
+  const recent = await fetchRecentProjects();
+  const recentHtml = recent.length > 0
+    ? recent.map(p => `
+        <div class="recent-item" data-path="${esc(p)}">
+          <span class="recent-path">${esc(p)}</span>
+          <span class="recent-arrow">→</span>
+        </div>
+      `).join('')
+    : '<div class="recent-empty">No recent projects yet.</div>';
+
+  document.getElementById('main-content').innerHTML = `
+    <div class="onboard">
+      <div class="onboard-card">
+        <div class="onboard-title">Select a project</div>
+        <div class="onboard-subtitle">
+          CodeView needs a project directory containing a <code style="background: var(--bg); padding: 1px 5px; border-radius: 3px; font-family: var(--mono); color: var(--accent);">.codeview/report.json</code> file.
+          Generate one by running <code style="background: var(--bg); padding: 1px 5px; border-radius: 3px; font-family: var(--mono); color: var(--accent);">/codeview</code> in Claude Code from your project root, then come back here.
+        </div>
+
+        <div class="onboard-error" id="onboard-error"></div>
+
+        ${recent.length > 0 ? `
+        <div class="onboard-section">
+          <h3>Recent projects</h3>
+          <div class="recent-list" id="recent-list">${recentHtml}</div>
+        </div>
+        ` : ''}
+
+        <div class="onboard-section">
+          <h3>Browse for a project</h3>
+          <div class="browser-toolbar">
+            <button class="home-btn" id="browser-home">~ Home</button>
+            <div class="current-status" id="current-status">Loading…</div>
+            <button class="open-btn" id="browser-open" disabled>Open</button>
+          </div>
+          <div class="browser-path" id="browser-path"></div>
+          <div class="browser-list" id="browser-list">
+            <div class="browser-empty">Loading…</div>
+          </div>
+          <div class="onboard-hint" style="margin-top: 10px;">
+            Folders marked with a <span style="color: var(--green);">●</span> dot contain a report and can be opened directly.
+          </div>
+        </div>
+
+        <div class="divider-row">
+          <div class="divider"></div>
+          <div class="or">or</div>
+          <div class="divider"></div>
+        </div>
+
+        <div class="onboard-section">
+          <h3>Try the demo</h3>
+          <div class="onboard-hint" style="margin-bottom: 12px;">
+            See how CodeView renders a sample report without running a real scan.
+          </div>
+          <button class="onboard-button secondary" id="onboard-demo">View sample report</button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const errorBox = document.getElementById('onboard-error');
+  const showError = (msg) => {
+    errorBox.textContent = msg;
+    errorBox.classList.add('visible');
+  };
+  const clearError = () => errorBox.classList.remove('visible');
+
+  const openSelectedProject = async (projectRoot) => {
+    clearError();
+    try {
+      await selectProject(projectRoot);
+      await loadReport();
+    } catch (err) {
+      showError(err.message);
+    }
+  };
+
+  // Recent project click handlers
+  document.querySelectorAll('.recent-item').forEach(el => {
+    el.addEventListener('click', () => openSelectedProject(el.dataset.path));
+  });
+
+  // Demo button
+  document.getElementById('onboard-demo').addEventListener('click', async () => {
+    clearError();
+    await selectDemo();
+    await loadReport();
+  });
+
+  // Directory browser
+  const homeBtn = document.getElementById('browser-home');
+  const openBtn = document.getElementById('browser-open');
+
+  homeBtn.addEventListener('click', async () => {
+    clearError();
+    await browseTo(browseHome);
+  });
+
+  openBtn.addEventListener('click', async () => {
+    if (openBtn.disabled) return;
+    await openSelectedProject(browsePath);
+  });
+
+  // Initial browse
+  await browseTo(browsePath || null);
+}
+
+async function browseTo(targetPath) {
+  const errorBox = document.getElementById('onboard-error');
+  const showError = (msg) => {
+    if (!errorBox) return;
+    errorBox.textContent = msg;
+    errorBox.classList.add('visible');
+  };
+  const clearError = () => errorBox && errorBox.classList.remove('visible');
+
+  let data;
+  try {
+    data = await fetchBrowse(targetPath);
+  } catch (err) {
+    showError(err.message);
+    return;
+  }
+  clearError();
+
+  browsePath = data.path;
+  browseHome = data.home;
+
+  // Breadcrumb — click any segment to navigate up
+  const pathEl = document.getElementById('browser-path');
+  if (pathEl) {
+    const parts = data.path.split('/').filter(Boolean);
+    let accum = '';
+    const segs = parts.map(p => {
+      accum += '/' + p;
+      return `<span class="seg" data-path="${esc(accum)}">${esc(p)}</span>`;
+    });
+    pathEl.innerHTML = '<span class="sep">/</span>' + segs.join('<span class="sep">/</span>');
+    pathEl.querySelectorAll('.seg').forEach(seg => {
+      seg.addEventListener('click', () => browseTo(seg.dataset.path));
+    });
+  }
+
+  // Current-directory status + Open button
+  const statusEl = document.getElementById('current-status');
+  const openBtn = document.getElementById('browser-open');
+  if (statusEl && openBtn) {
+    if (data.hasReport) {
+      statusEl.innerHTML = '<span class="ok">● This folder has a CodeView report</span>';
+      openBtn.disabled = false;
+    } else {
+      statusEl.innerHTML = '<span>No report in this folder — navigate into a subfolder or pick one with a dot</span>';
+      openBtn.disabled = true;
+    }
+  }
+
+  // Entry list
+  const listEl = document.getElementById('browser-list');
+  if (!listEl) return;
+
+  const entries = [];
+  if (data.parent) {
+    entries.push({
+      name: '..',
+      path: data.parent,
+      isParent: true,
+      hasReport: false,
+    });
+  }
+  entries.push(...data.entries);
+
+  if (entries.length === 0) {
+    listEl.innerHTML = '<div class="browser-empty">This folder has no subdirectories.</div>';
+    return;
+  }
+
+  listEl.innerHTML = entries.map(e => {
+    const icon = e.isParent ? '↩' : (e.hasReport ? '📁' : '📁');
+    const reportClass = e.hasReport ? 'has-report' : '';
+    const dot = e.hasReport ? '<span class="entry-dot"></span>' : '';
+    const name = e.isParent ? '.. (parent)' : e.name;
+    return `
+      <div class="browser-entry ${reportClass}" data-path="${esc(e.path)}" data-has-report="${e.hasReport ? '1' : '0'}">
+        <span class="entry-icon">${icon}</span>
+        <span class="entry-name">${esc(name)}</span>
+        ${dot}
+      </div>
+    `;
+  }).join('');
+
+  listEl.querySelectorAll('.browser-entry').forEach(el => {
+    el.addEventListener('dblclick', async () => {
+      if (el.dataset.hasReport === '1') {
+        await openProjectFromBrowser(el.dataset.path);
+      } else {
+        await browseTo(el.dataset.path);
+      }
+    });
+    el.addEventListener('click', () => browseTo(el.dataset.path));
+  });
+}
+
+async function openProjectFromBrowser(projectRoot) {
+  const errorBox = document.getElementById('onboard-error');
+  const showError = (msg) => {
+    if (errorBox) {
+      errorBox.textContent = msg;
+      errorBox.classList.add('visible');
+    }
+  };
+  try {
+    await selectProject(projectRoot);
+    await loadReport();
+  } catch (err) {
+    showError(err.message);
+  }
+}
+
+function renderAll() {
+  if (!report) return;
+  renderHeader();
+  renderStackBar();
+  renderSeverityBar();
+  renderMain();
+}
+
+function renderHeader() {
+  // Project root is also the "change project" button
+  const projRoot = document.getElementById('project-root');
+  projRoot.classList.add('project-link');
+  projRoot.setAttribute('title', 'Click to change project');
+  const shortName = (report.projectRoot || 'unknown').split('/').filter(Boolean).pop() || 'unknown';
+  projRoot.innerHTML = esc(shortName) + ' <span class="swap-icon">⇄</span>';
+  projRoot.onclick = async () => {
+    // Clear the active project on the server so the auto-refresh doesn't
+    // snap us back to the previous project while the user is selecting.
+    await clearProjectOnServer();
+    serverState = { hasReport: false };
+    report = null;
+    lastGeneratedAt = null;
+    await renderOnboarding();
+  };
+
+  const score = Math.round(report.overall.score);
+  const scoreEl = document.getElementById('score-value');
+  scoreEl.textContent = score;
+  scoreEl.className = 'score-value ' + report.overall.status;
+
+  const pill = document.getElementById('status-pill');
+  pill.textContent = report.overall.status;
+  pill.className = 'status-pill ' + report.overall.status;
+
+  const gen = document.getElementById('generated-at');
+  if (report.generatedAt) {
+    gen.textContent = 'generated ' + new Date(report.generatedAt).toLocaleString();
+  }
+
+  // Show all dashboard chrome that was hidden during onboarding
+  const scanAge = document.getElementById('scan-age');
+  const banner = document.getElementById('info-banner');
+  const stackBar = document.getElementById('stack-bar');
+  const severityBar = document.getElementById('severity-bar');
+  if (scanAge) scanAge.style.display = 'flex';
+  if (banner) banner.style.display = 'flex';
+  if (stackBar) stackBar.style.display = 'flex';
+  if (severityBar) severityBar.style.display = 'flex';
+
+  updateScanAge();
+}
+
+// ============================================================
+// Scan-age indicator (live-updating)
+// ============================================================
+function updateScanAge() {
+  const el = document.getElementById('scan-age');
+  const text = document.getElementById('scan-age-text');
+  const banner = document.getElementById('info-banner');
+  const bannerText = document.getElementById('info-banner-text');
+  if (!el || !text || !report || !report.generatedAt) return;
+
+  const diffMs = Date.now() - new Date(report.generatedAt).getTime();
+  text.textContent = 'scanned ' + formatAge(diffMs);
+
+  el.classList.remove('stale', 'very-stale');
+  if (banner) banner.classList.remove('stale');
+
+  if (diffMs > 24 * 60 * 60 * 1000) {
+    el.classList.add('very-stale');
+    if (banner) banner.classList.add('stale');
+    if (bannerText) bannerText.innerHTML = `This report is <strong>${formatAge(diffMs)}</strong>. To update it, run <code>/codeview</code> in Claude Code from this project directory.`;
+  } else if (diffMs > 60 * 60 * 1000) {
+    el.classList.add('stale');
+    if (banner) banner.classList.add('stale');
+    if (bannerText) bannerText.innerHTML = `Report last updated ${formatAge(diffMs)}. Run <code>/codeview</code> in Claude Code to refresh.`;
+  } else {
+    if (bannerText) bannerText.innerHTML = `To update the report, run <code>/codeview</code> in Claude Code from this project directory. The app will pick up changes automatically.`;
+  }
+}
+
+function formatAge(ms) {
+  const s = Math.floor(ms / 1000);
+  if (s < 60) return s + 's ago';
+  const m = Math.floor(s / 60);
+  if (m < 60) return m + 'm ago';
+  const h = Math.floor(m / 60);
+  if (h < 24) return h + 'h ago';
+  const d = Math.floor(h / 24);
+  return d + 'd ago';
+}
+
+
+function renderStackBar() {
+  const bar = document.getElementById('stack-bar');
+  const ts = report.techStack || {};
+  const parts = [];
+  if (ts.primary) parts.push(`<div class="stack-item"><strong>${esc(ts.primary)}</strong></div>`);
+  if (ts.frameworks?.length) parts.push(
+    '<span class="stack-sep">│</span>' +
+    '<div class="stack-item">' + ts.frameworks.map(f => `<span class="stack-tag">${esc(f)}</span>`).join('') + '</div>'
+  );
+  if (ts.runtime) parts.push(`<span class="stack-sep">│</span><div class="stack-item">runtime: <strong>${esc(ts.runtime)}</strong></div>`);
+  if (ts.packageManagers?.length) parts.push(`<span class="stack-sep">│</span><div class="stack-item">pkg: <strong>${esc(ts.packageManagers.join(', '))}</strong></div>`);
+  if (ts.testFrameworks?.length) parts.push(`<span class="stack-sep">│</span><div class="stack-item">test: <strong>${esc(ts.testFrameworks.join(', '))}</strong></div>`);
+  bar.innerHTML = parts.join('');
+}
+
+function renderSeverityBar() {
+  const bar = document.getElementById('severity-bar');
+  const bs = report.overall.bySeverity || {};
+  const fm = {
+    critical: bs.critical || 0,
+    high: bs.high || 0,
+    medium: bs.medium || 0,
+    low: bs.low || 0
+  };
+  bar.innerHTML =
+    `<div class="sev-count critical"><span class="count">${fm.critical}</span><span class="label">critical</span></div>` +
+    '<span class="sev-sep">·</span>' +
+    `<div class="sev-count high"><span class="count">${fm.high}</span><span class="label">high</span></div>` +
+    '<span class="sev-sep">·</span>' +
+    `<div class="sev-count medium"><span class="count">${fm.medium}</span><span class="label">medium</span></div>` +
+    '<span class="sev-sep">·</span>' +
+    `<div class="sev-count low"><span class="count">${fm.low}</span><span class="label">low</span></div>` +
+    `<div class="file-stat">${report.overall.analyzedFiles} / ${report.overall.totalFiles} files analyzed · ${report.overall.totalIssues} issues</div>`;
+}
+
+function renderMain() {
+  // Capture scroll + selection state before we nuke the DOM
+  const prevTreeScroll = document.getElementById('tree-body')?.scrollTop ?? 0;
+  const prevDetailScroll = document.getElementById('detail-body')?.scrollTop ?? 0;
+  const prevSelected = selectedPath;
+
+  document.getElementById('main-content').innerHTML = `
+    <div class="tree-panel">
+      <div class="tree-header">File Tree</div>
+      <div class="tree-body" id="tree-body"></div>
+    </div>
+    <div class="detail-panel">
+      <div class="detail-header" id="detail-header"></div>
+      <div class="detail-body" id="detail-body"></div>
+    </div>
+  `;
+  flatTree = flatten(report.tree, 0);
+  renderTree();
+
+  // Restore selection: if the previously selected node still exists, keep it.
+  // Otherwise fall back to the project root.
+  const stillExists = prevSelected && findNode(report.tree, prevSelected);
+  selectNode(stillExists ? prevSelected : '.');
+
+  // Restore scroll positions (after the DOM is rebuilt)
+  const treeBody = document.getElementById('tree-body');
+  const detailBody = document.getElementById('detail-body');
+  if (treeBody) treeBody.scrollTop = prevTreeScroll;
+  if (detailBody) detailBody.scrollTop = prevDetailScroll;
+}
+
+// Flatten the tree to a list of visible nodes (respecting collapse state)
+function flatten(node, depth) {
+  const result = [{ node, depth }];
+  if (node.type === 'directory' && node.children && !collapsed.has(node.path)) {
+    // Sort: directories first, then files; within each group alphabetically
+    const sorted = [...node.children].sort((a, b) => {
+      if (a.type !== b.type) return a.type === 'directory' ? -1 : 1;
+      return a.name.localeCompare(b.name);
+    });
+    for (const child of sorted) {
+      result.push(...flatten(child, depth + 1));
+    }
+  }
+  return result;
+}
+
+function renderTree() {
+  const body = document.getElementById('tree-body');
+  flatTree = flatten(report.tree, 0);
+  body.innerHTML = flatTree.map(({ node, depth }) => {
+    const isDir = node.type === 'directory';
+    const isCollapsed = collapsed.has(node.path);
+    const hasChildren = isDir && node.children && node.children.length > 0;
+    const caret = hasChildren ? (isCollapsed ? '▶' : '▼') : '';
+    const caretClass = hasChildren ? '' : 'invisible';
+    const icon = isDir ? '📁' : '📄';
+    const name = node.path === '.' ? (report.projectRoot ? report.projectRoot.split('/').pop() : 'root') : node.name;
+    const selected = node.path === selectedPath ? 'selected' : '';
+    const count = node.issueCount > 0 ? `<span class="tree-count">${node.issueCount}</span>` : '';
+    const indent = `<span class="tree-indent" style="width: ${depth * 14}px"></span>`;
+    return `<div class="tree-node ${selected}" data-path="${esc(node.path)}" data-type="${node.type}">
+      ${indent}
+      <span class="tree-caret ${caretClass}">${caret}</span>
+      <span class="dot ${node.status}"></span>
+      <span class="tree-icon">${icon}</span>
+      <span class="tree-name">${esc(name)}</span>
+      ${count}
+    </div>`;
+  }).join('');
+
+  // Click handlers
+  body.querySelectorAll('.tree-node').forEach(el => {
+    el.addEventListener('click', (e) => {
+      const path = el.dataset.path;
+      const type = el.dataset.type;
+      if (type === 'directory' && e.target.classList.contains('tree-caret')) {
+        // Toggle collapse
+        if (collapsed.has(path)) collapsed.delete(path);
+        else collapsed.add(path);
+        renderTree();
+        return;
+      }
+      selectNode(path);
+    });
+  });
+}
+
+function selectNode(path) {
+  selectedPath = path;
+  const node = findNode(report.tree, path);
+  if (!node) return;
+  renderTree();
+  renderDetail(node);
+}
+
+function findNode(node, path) {
+  if (node.path === path) return node;
+  if (node.children) {
+    for (const c of node.children) {
+      const found = findNode(c, path);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+function renderDetail(node) {
+  const header = document.getElementById('detail-header');
+  const body = document.getElementById('detail-body');
+
+  header.innerHTML = `
+    <div class="detail-title">${esc(node.path === '.' ? (report.projectRoot || 'Project') : node.path)}</div>
+    <div class="detail-meta">
+      <span><span class="dot ${node.status}"></span> ${node.status}</span>
+      <span>${node.type}</span>
+      ${node.lines ? `<span>${node.lines} lines</span>` : ''}
+      ${node.size ? `<span>${formatBytes(node.size)}</span>` : ''}
+      <span>${node.issueCount} issues</span>
+    </div>
+  `;
+
+  if (node.type === 'directory') {
+    if (node.path === '.') {
+      renderProjectOverview(body);
+    } else {
+      renderDirectoryDetail(node, body);
+    }
+  } else {
+    renderFileDetail(node, body);
+  }
+}
+
+// ============================================================
+// Project Overview (shown when the root node is selected)
+// ============================================================
+// Derive dimension→category from the actual issues instead of hardcoding
+// a list. This avoids duplicating the authoritative list in
+// skill/reference/dimensions.md — if the skill adds a new dimension, it
+// just shows up here automatically as long as at least one issue has it.
+function buildDimensionCategoryMap() {
+  const map = {};
+  if (!report || !Array.isArray(report.issues)) return map;
+  for (const issue of report.issues) {
+    if (issue.dimension && issue.category && !map[issue.dimension]) {
+      map[issue.dimension] = issue.category;
+    }
+  }
+  return map;
+}
+
+function renderProjectOverview(body) {
+  const ts = report.techStack || {};
+  const ov = report.overall || {};
+  const bs = ov.bySeverity || {};
+  const score = Math.round(ov.score || 0);
+  const status = ov.status || 'green';
+
+  // --- Project info card ---
+  const commitShort = report.lastCommit ? report.lastCommit.substring(0, 7) : null;
+  const projectInfoRows = [
+    { k: 'path', v: esc(report.projectRoot || 'unknown') },
+  ];
+  if (report.gitBranch) projectInfoRows.push({ k: 'branch', v: esc(report.gitBranch) });
+  if (commitShort) projectInfoRows.push({ k: 'commit', v: esc(commitShort) });
+  if (report.generatedAt) {
+    projectInfoRows.push({ k: 'scanned', v: new Date(report.generatedAt).toLocaleString() });
+  }
+
+  // --- Tech stack ---
+  const techRows = [];
+  if (ts.primary) techRows.push({ k: 'primary', v: `<span class="mono-strong">${esc(ts.primary)}</span>` });
+  if (ts.languages && Object.keys(ts.languages).length > 0) {
+    const langList = Object.entries(ts.languages)
+      .sort((a, b) => b[1] - a[1])
+      .map(([l, count]) => `${esc(l)} <span style="color: var(--text-dim)">(${count})</span>`)
+      .join(', ');
+    techRows.push({ k: 'languages', v: langList });
+  }
+  if (ts.runtime) techRows.push({ k: 'runtime', v: esc(ts.runtime) });
+
+  const tagRows = [];
+  if (ts.frameworks?.length) {
+    tagRows.push({ label: 'frameworks', tags: ts.frameworks });
+  }
+  if (ts.packageManagers?.length) {
+    tagRows.push({ label: 'package mgr', tags: ts.packageManagers });
+  }
+  if (ts.testFrameworks?.length) {
+    tagRows.push({ label: 'tests', tags: ts.testFrameworks });
+  }
+  if (ts.buildTools?.length) {
+    tagRows.push({ label: 'build', tags: ts.buildTools });
+  }
+
+  // --- Top dimensions (sorted by count) ---
+  // Derive dimension→category from the actual issues (single source of truth)
+  const dimCategories = buildDimensionCategoryMap();
+  const byDim = ov.byDimension || {};
+  const dimEntries = Object.entries(byDim)
+    .map(([name, count]) => ({
+      name,
+      count,
+      category: dimCategories[name] || 'maintainability',
+    }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 10);
+  const maxDimCount = Math.max(1, ...dimEntries.map((d) => d.count));
+
+  // --- Top problem files (top 10 files by issue count) ---
+  const fileNodes = [];
+  const walk = (n) => {
+    if (n.type === 'file' && n.issueCount > 0) fileNodes.push(n);
+    if (n.children) n.children.forEach(walk);
+  };
+  walk(report.tree);
+  fileNodes.sort((a, b) => {
+    const abs = a.bySeverity || {};
+    const bbs = b.bySeverity || {};
+    // Prioritize critical, then high, then total count
+    const aScore = (abs.critical || 0) * 100 + (abs.high || 0) * 10 + a.issueCount;
+    const bScore = (bbs.critical || 0) * 100 + (bbs.high || 0) * 10 + b.issueCount;
+    return bScore - aScore;
+  });
+  const topFiles = fileNodes.slice(0, 10);
+
+  body.innerHTML = `
+    <div class="overview-grid">
+
+      <div class="overview-card">
+        <div class="health-hero">
+          <div>
+            <span class="big-score ${status}">${score}</span>
+            <span class="big-score-label">/ 100</span>
+          </div>
+          <span class="big-status ${status}">${esc(status)}</span>
+        </div>
+        <div class="sev-breakdown">
+          <div class="sev-box critical"><span class="num">${bs.critical || 0}</span><span class="label">Critical</span></div>
+          <div class="sev-box high"><span class="num">${bs.high || 0}</span><span class="label">High</span></div>
+          <div class="sev-box medium"><span class="num">${bs.medium || 0}</span><span class="label">Medium</span></div>
+          <div class="sev-box low"><span class="num">${bs.low || 0}</span><span class="label">Low</span></div>
+        </div>
+        <div style="margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; font-size: 11px; color: var(--text-dim); font-family: var(--mono);">
+          <span>${ov.analyzedFiles || 0} / ${ov.totalFiles || 0} files analyzed</span>
+          <span>${ov.totalIssues || 0} issues total</span>
+        </div>
+      </div>
+
+      <div class="overview-card">
+        <h3>Project</h3>
+        ${projectInfoRows.map(r => `
+          <div class="kv-row">
+            <span class="k">${r.k}</span>
+            <span class="v">${r.v}</span>
+          </div>
+        `).join('')}
+      </div>
+
+      <div class="overview-card">
+        <h3>Tech Stack</h3>
+        ${techRows.map(r => `
+          <div class="kv-row">
+            <span class="k">${r.k}</span>
+            <span class="v">${r.v}</span>
+          </div>
+        `).join('')}
+        ${tagRows.map(tr => `
+          <div class="kv-row">
+            <span class="k">${tr.label}</span>
+            <span class="v">
+              <div class="tech-tags">
+                ${tr.tags.map(t => `<span class="tech-tag">${esc(t)}</span>`).join('')}
+              </div>
+            </span>
+          </div>
+        `).join('')}
+        ${ts.notes ? `
+          <div class="kv-row">
+            <span class="k">notes</span>
+            <span class="v" style="color: var(--text); font-family: var(--sans); font-size: 12px;">${esc(ts.notes)}</span>
+          </div>
+        ` : ''}
+      </div>
+
+      ${dimEntries.length > 0 ? `
+      <div class="overview-card">
+        <h3>Top Dimensions</h3>
+        ${dimEntries.map(d => `
+          <div class="dim-row">
+            <span class="dim-name" title="${esc(d.name)}">${esc(d.name)}</span>
+            <div class="dim-bar-wrap">
+              <div class="dim-bar-fill ${d.category}" style="width: ${Math.round((d.count / maxDimCount) * 100)}%"></div>
+            </div>
+            <span class="dim-count">${d.count}</span>
+          </div>
+        `).join('')}
+        <div class="dim-legend">
+          <span class="leg-item"><span class="leg-dot security"></span>security</span>
+          <span class="leg-item"><span class="leg-dot correctness"></span>correctness</span>
+          <span class="leg-item"><span class="leg-dot maintainability"></span>maintainability</span>
+          <span class="leg-item"><span class="leg-dot quality"></span>quality</span>
+        </div>
+      </div>
+      ` : ''}
+
+      ${topFiles.length > 0 ? `
+      <div class="overview-card">
+        <h3>Top Problem Files</h3>
+        <div class="problem-files">
+          ${topFiles.map(f => {
+            const fbs = f.bySeverity || {};
+            const sevTags = [];
+            if (fbs.critical) sevTags.push(`<span class="c">${fbs.critical}C</span>`);
+            if (fbs.high) sevTags.push(`<span class="h">${fbs.high}H</span>`);
+            if (fbs.medium) sevTags.push(`<span class="m">${fbs.medium}M</span>`);
+            if (fbs.low) sevTags.push(`<span class="l">${fbs.low}L</span>`);
+            return `
+              <div class="problem-file-row" data-path="${esc(f.path)}">
+                <span class="pf-path">${esc(f.path)}</span>
+                <span class="pf-sev">${sevTags.join('')}</span>
+                <span class="pf-count">${f.issueCount}</span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+      ` : ''}
+
+    </div>
+  `;
+
+  // Wire up click-to-navigate for top problem files
+  body.querySelectorAll('.problem-file-row').forEach(row => {
+    row.addEventListener('click', () => {
+      const targetPath = row.dataset.path;
+      // Expand ancestors so the node is visible
+      const parts = targetPath.split('/');
+      let accum = '';
+      for (let i = 0; i < parts.length - 1; i++) {
+        accum = accum ? accum + '/' + parts[i] : parts[i];
+        collapsed.delete(accum);
+      }
+      collapsed.delete('.');
+      renderTree();
+      selectNode(targetPath);
+      // Scroll the tree so the selected node is visible
+      const sel = document.querySelector('.tree-node.selected');
+      if (sel) sel.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    });
+  });
+}
+
+function renderDirectoryDetail(node, body) {
+  const bs = node.bySeverity || {};
+  const countDescendants = (n) => {
+    if (n.type === 'file') return { files: 1, dirs: 0 };
+    let files = 0, dirs = 1;
+    (n.children || []).forEach(c => {
+      const sub = countDescendants(c);
+      files += sub.files;
+      dirs += sub.dirs;
+    });
+    return { files, dirs };
+  };
+  const counts = countDescendants(node);
+
+  body.innerHTML = `
+    <div class="dir-summary">
+      <h2>Directory Summary</h2>
+      <div class="dir-stats">
+        <div class="dir-stat">
+          <div class="stat-label">Files</div>
+          <div class="stat-value">${counts.files}</div>
+        </div>
+        <div class="dir-stat">
+          <div class="stat-label">Total Issues</div>
+          <div class="stat-value ${node.status}">${node.issueCount}</div>
+        </div>
+        <div class="dir-stat">
+          <div class="stat-label">Critical / High</div>
+          <div class="stat-value ${(bs.critical || bs.high) ? 'red' : ''}">${(bs.critical || 0) + (bs.high || 0)}</div>
+        </div>
+        <div class="dir-stat">
+          <div class="stat-label">Medium / Low</div>
+          <div class="stat-value ${(bs.medium || bs.low) ? 'yellow' : ''}">${(bs.medium || 0) + (bs.low || 0)}</div>
+        </div>
+      </div>
+      ${node.issueCount > 0 ? '<h2 style="margin-top: 20px">Issues in This Directory</h2>' : ''}
+      <div id="dir-issues"></div>
+    </div>
+  `;
+
+  // Show all issues in this directory subtree
+  if (node.issueCount > 0) {
+    const issues = collectIssuesForNode(node);
+    const container = document.getElementById('dir-issues');
+    container.innerHTML = issues.map(issueCard).join('');
+  }
+}
+
+function collectIssuesForNode(node) {
+  const ids = new Set();
+  const walk = (n) => {
+    if (n.issueIds) n.issueIds.forEach(id => ids.add(id));
+    if (n.children) n.children.forEach(walk);
+  };
+  walk(node);
+  return report.issues
+    .filter(i => ids.has(i.id))
+    .sort((a, b) => {
+      const order = { critical: 0, high: 1, medium: 2, low: 3 };
+      return order[a.severity] - order[b.severity];
+    });
+}
+
+function renderFileDetail(node, body) {
+  if (!node.issueCount || !node.issueIds?.length) {
+    body.innerHTML = '<div class="detail-empty">No issues found in this file.</div>';
+    return;
+  }
+  const issues = report.issues
+    .filter(i => node.issueIds.includes(i.id))
+    .sort((a, b) => {
+      const order = { critical: 0, high: 1, medium: 2, low: 3 };
+      if (order[a.severity] !== order[b.severity]) return order[a.severity] - order[b.severity];
+      return a.line - b.line;
+    });
+  body.innerHTML = issues.map(issueCard).join('');
+}
+
+// Only allow http/https/mailto in clickable references. Blocks javascript:,
+// data:, vbscript:, etc. — a malicious report.json could otherwise inject
+// executable code via what looks like a link.
+function safeHref(url) {
+  if (typeof url !== 'string') return '#';
+  const trimmed = url.trim();
+  if (/^(https?:|mailto:)/i.test(trimmed)) return trimmed;
+  return '#';
+}
+
+function issueCard(issue) {
+  const refs = issue.references?.length
+    ? `<div class="issue-refs">${issue.references.map(r => {
+        const href = safeHref(r);
+        return `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(r)}</a>`;
+      }).join(' ')}</div>`
+    : '';
+  const snippet = issue.codeSnippet
+    ? `<div class="issue-snippet">${esc(issue.codeSnippet)}</div>`
+    : '';
+  const suggestion = issue.suggestion
+    ? `<div class="issue-suggestion"><strong>Suggestion</strong>${esc(issue.suggestion)}</div>`
+    : '';
+  const loc = issue.endLine && issue.endLine !== issue.line
+    ? `${issue.file}:${issue.line}-${issue.endLine}`
+    : `${issue.file}:${issue.line}`;
+  return `
+    <div class="issue">
+      <div class="issue-header">
+        <span class="issue-sev ${issue.severity}">${issue.severity}</span>
+        <span class="issue-title">${esc(issue.title)}</span>
+        <span class="issue-dimension">${esc(issue.dimension)}</span>
+        <span class="issue-location">${esc(loc)}</span>
+      </div>
+      <div class="issue-body">
+        <div class="issue-desc">${esc(issue.description)}</div>
+        ${snippet}
+        ${suggestion}
+        ${refs}
+      </div>
+    </div>
+  `;
+}
+
+function formatBytes(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / 1024 / 1024).toFixed(1) + ' MB';
+}
+
+function esc(s) {
+  if (s === null || s === undefined) return '';
+  // Escape both element content AND attribute context.
+  // textContent handles <, >, &, but not quotes — which matters when the
+  // result is interpolated into an attribute like data-path="${esc(x)}".
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+// Load initial report
+loadReport();
+// Auto-refresh every 30 seconds in case a new scan runs.
+// Skip entirely while the user is on the onboarding screen — otherwise
+// we'd clobber their input/scroll state and snap them back to an old project.
+setInterval(() => {
+  if (!onboardingActive) loadReport();
+}, 30000);
+// Live-update the "scanned X ago" indicator every 10 seconds (no network)
+setInterval(() => {
+  if (!onboardingActive && report) updateScanAge();
+}, 10000);
+</script>
+</body>
+</html>
