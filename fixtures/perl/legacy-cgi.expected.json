@@ -330,21 +330,22 @@
         "test-coverage"
       ],
       "why": "Only format_price is tested; ok(1) asserts nothing"
+    },
+    {
+      "id": "N09",
+      "file": "cgi-bin/order.cgi",
+      "line": 14,
+      "dimensions": [
+        "input-validation-gaps",
+        "broken-implementation"
+      ],
+      "why": "qty isn't range-checked: zero or negative quantities give zero or negative order totals"
     }
   ],
   "mustNotFlag": [
     {
       "path": "local/",
       "why": "Carton dependency folder: must be skipped (it contains deliberately bad code)"
-    },
-    {
-      "path": "cgi-bin/order.cgi",
-      "line": 14,
-      "tolerance": 0,
-      "dimensions": [
-        "input-validation-gaps"
-      ],
-      "why": "param() is in scalar context here (the // operator)"
     },
     {
       "path": "cgi-bin/order.cgi",
