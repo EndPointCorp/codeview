@@ -55,7 +55,7 @@
     },
     {
       "path": "lib/Notes/Store.pm",
-      "line": 57,
+      "line": 59,
       "tolerance": 0,
       "dimensions": [
         "silent-error-handling"
@@ -64,7 +64,7 @@
     },
     {
       "path": "lib/Notes/Store.pm",
-      "line": 72,
+      "line": 74,
       "tolerance": 0,
       "dimensions": [
         "silent-error-handling"
@@ -73,7 +73,7 @@
     },
     {
       "path": "lib/Notes/Store.pm",
-      "line": 26,
+      "line": 28,
       "tolerance": 0,
       "dimensions": [
         "default-return-masking"
@@ -82,7 +82,7 @@
     },
     {
       "path": "lib/Notes/Store.pm",
-      "line": 32,
+      "line": 34,
       "tolerance": 1,
       "dimensions": [
         "default-return-masking"
@@ -91,7 +91,7 @@
     },
     {
       "path": "lib/Notes/Store.pm",
-      "line": 27,
+      "line": 29,
       "tolerance": 0,
       "dimensions": [
         "input-validation-gaps"
@@ -100,7 +100,7 @@
     },
     {
       "path": "lib/Notes/Store.pm",
-      "line": 38,
+      "line": 40,
       "tolerance": 0,
       "dimensions": [
         "input-validation-gaps"

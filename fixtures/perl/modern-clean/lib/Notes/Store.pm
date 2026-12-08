@@ -3,6 +3,7 @@ use v5.36;
 
 use Carp qw(croak);
 use DBI;
+use DBD::SQLite::Constants qw(:dbd_sqlite_string_mode);
 use Crypt::Argon2 qw(argon2id_verify);
 
 sub new ($class, %args) {
@@ -11,6 +12,7 @@ sub new ($class, %args) {
         RaiseError => 1,
         PrintError => 0,
         AutoCommit => 1,
+        sqlite_string_mode => DBD_SQLITE_STRING_MODE_UNICODE_STRICT,
     });
     return bless { dbh => $dbh, dsn => $args{dsn} }, $class;
 }

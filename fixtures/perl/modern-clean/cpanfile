@@ -2,7 +2,7 @@ requires 'perl', '5.036';
 
 requires 'Mojolicious', '9.0';
 requires 'DBI';
-requires 'DBD::SQLite';
+requires 'DBD::SQLite', '1.68';
 requires 'Crypt::Argon2';
 requires 'IPC::System::Simple';
 recommends 'Cpanel::JSON::XS';
