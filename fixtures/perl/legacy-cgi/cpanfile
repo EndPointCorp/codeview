@@ -1,0 +1,10 @@
+requires 'perl', '5.016';
+
+requires 'CGI', '4.40';
+requires 'DBI', '1.636';
+requires 'DBD::Pg', '3.7';
+requires 'Text::CSV_XS', '1.35';
+
+on test => sub {
+    requires 'Test::More', '0.98';
+};

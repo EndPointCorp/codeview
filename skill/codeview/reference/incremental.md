@@ -90,6 +90,13 @@ A file needs re-analysis if:
 - Its language/extension changed (rename to a different type)
 - A dependency it imports was updated (can optionally be ignored for v1)
 
+Some changes affect findings in files that did not change:
+- **Dependency manifests and lockfiles** (`package.json`, `package-lock.json`, `requirements.txt`, `cpanfile`, `cpanfile.snapshot`, `Makefile.PL`, ...) → re-run the project-wide `known-vulnerabilities` and `orphaned-dependencies` checks.
+- **Linter configuration** used by an optional static tool (for example `.perlcriticrc`) → re-run that tool's checks on every file of that language.
+- **A module's exported interface** (exports, base classes, roles) → consider re-analyzing the files that import it.
+
+Language references in `languages/` may list more triggers.
+
 A file is **deleted** if:
 - It's missing from the working tree AND not in `git ls-files`
 

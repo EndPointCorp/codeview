@@ -312,7 +312,8 @@
       "description": "validateOldFormat is exported but no file imports it. It was likely left behind after a refactor. 38 lines of unused code.",
       "codeSnippet": "export function validateOldFormat(input: unknown): boolean {\n  // 38 lines of logic with no callers\n}",
       "suggestion": "Delete the function. If you need it again, git history has it.",
-      "references": []
+      "references": [],
+      "confidence": "medium"
     },
     {
       "id": "i010",

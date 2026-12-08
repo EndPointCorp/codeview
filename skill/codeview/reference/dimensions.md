@@ -2,6 +2,8 @@
 
 This document lists every dimension CodeView tracks. Each has an ID, category, severity guidance, detection hints, and an example. When analyzing code, use the **ID** as the `dimension` field in issues.
 
+The examples here are mostly JavaScript/TypeScript. Language references in `languages/` (for example `languages/perl.md`) give each dimension's patterns for that language, plus idioms that look wrong but are correct. When one is loaded, follow it for files in that language.
+
 ## Security
 
 ### `sensitive-data-exposure`
@@ -14,6 +16,8 @@ Hardcoded secrets, API keys, tokens, passwords, private keys, or connection stri
 - High-entropy base64/hex strings in source
 - `.env` values committed to git
 - Private keys in PEM format
+- Weak cryptography protecting secrets (OWASP "cryptographic failures"): non-cryptographic random numbers for tokens or session IDs, passwords hashed with MD5/SHA-1/unsalted hashes, TLS certificate verification turned off
+- Debug or development modes enabled in production configuration (detailed error pages that expose internals)
 
 **Example:**
 ```ts
@@ -52,8 +56,9 @@ app.delete('/users/:id', async (req, res) => {
 Dependencies with known CVEs.
 
 **Detection:**
-- Parse `package-lock.json`, `pnpm-lock.yaml`, `requirements.txt`, `Cargo.lock`, `go.sum`
-- Cross-reference with OSV / advisory databases
+- Parse `package-lock.json`, `pnpm-lock.yaml`, `requirements.txt`, `Cargo.lock`, `go.sum`, `cpanfile.snapshot`
+- Cross-reference with OSV / advisory databases (for Perl, the CPAN Security Advisory database via `cpan-audit`)
+- Dependencies copied into the source tree, and the language runtime itself (an interpreter version out of security support)
 
 **Example:**
 ```
@@ -171,12 +176,14 @@ function getActiveUser() {
 ### `unhandled-async`
 **Category:** correctness · **Typical severity:** high
 
-Floating promises, missing `await`, or async functions without error handling.
+Floating promises or futures, missing `await`, async functions without error handling, and other concurrent work that is started and then lost.
 
 **Detection:**
 - `fn()` where `fn` returns a promise but result is not awaited
 - Async callbacks passed to synchronous APIs
 - `.then()` without `.catch()`
+- Event-loop watchers or futures created and immediately discarded (they never fire)
+- Child processes or threads started and never waited for
 
 **Example:**
 ```ts
@@ -209,6 +216,27 @@ function getUser(userId: string): User | null { ... }  // ❌ types don't match 
 
 ---
 
+### `language-pitfalls`
+**Category:** correctness · **Typical severity:** high or medium
+
+Code that is valid but misuses the language's semantics, so it does something other than what the author meant. These bugs pass a casual read because the code looks idiomatic. Each language reference lists its own pitfalls (Perl: `languages/perl.md` section 7).
+
+**Detection:**
+- JavaScript: `==` coercion surprises, `parseInt` without a radix, `for...in` over arrays, lost `this` in callbacks
+- Python: mutable default arguments, closures capturing a loop variable
+- Perl: scalar vs list context, `||` where `//` was meant, `==` on strings, stale `$1` after a failed match
+
+**Example:**
+```python
+def add_item(item, items=[]):   # ❌ the same list is shared across calls
+    items.append(item)
+    return items
+```
+
+**Suggestion:** Use the language's correct idiom (`items=None`, then create the list inside).
+
+---
+
 ## Maintainability
 
 ### `dead-code`
@@ -237,13 +265,15 @@ Same or near-identical code blocks repeated across files. Hard for AI to spot si
 ### `type-safety-escapes`
 **Category:** maintainability · **Typical severity:** medium
 
-TypeScript type escapes that hide real type errors. Common AI anti-pattern — when a type error appears, AI adds `any` or `@ts-ignore` instead of fixing the underlying issue.
+Escapes from the language's type or strictness checks that hide real errors. Common AI anti-pattern — when a type error appears, AI adds `any` or `@ts-ignore` instead of fixing the underlying issue. In dynamic languages this covers strictness escapes: disabled strict mode, blanket warning suppression, linter-disable comments without a reason.
 
 **Detection:**
 - `any` type annotations
 - `@ts-ignore`, `@ts-expect-error` without explanation
 - `as unknown as X` double casts
 - Non-null assertion `!` where the value can genuinely be null
+- `# type: ignore` (Python) without a code or reason
+- Perl: missing `use strict`, broad `no strict`, `## no critic` without a policy name (see `languages/perl.md`)
 
 **Example:**
 ```ts
@@ -301,11 +331,13 @@ Files that are too long or classes with too many responsibilities (god objects).
 ### `orphaned-dependencies`
 **Category:** maintainability · **Typical severity:** low
 
-Packages listed in `package.json` (or equivalent) but never imported. Left behind after AI refactoring.
+Packages listed in `package.json` (or equivalent) but never imported. Left behind after AI refactoring. Also the reverse: packages the code imports but the manifest doesn't declare, which work on a developer's machine and fail in deployment.
 
 **Detection:**
 - `depcheck` for Node.js
 - Unused imports in Python/Go/Rust
+- Perl: compare `cpanfile` / `Makefile.PL` prerequisites with `use`/`require` and string-loaded plugins (see `languages/perl.md`)
+- Remember modules loaded by name (plugins, database drivers named in connection strings) count as used
 
 ---
 
@@ -329,6 +361,27 @@ Inconsistent use of patterns across the codebase: error handling styles, naming 
 - Multiple error handling idioms in one project (throw vs Result vs null)
 - Mixed camelCase / snake_case in identifiers
 - Some routes use middleware, others don't
+
+---
+
+### `deprecated-features`
+**Category:** maintainability · **Typical severity:** medium
+
+Language features, APIs or runtime versions that are deprecated, removed in newer versions, or out of security support. They block upgrades and often have safer replacements. Judge them against the project's target runtime version, not the newest one.
+
+**Detection:**
+- Node.js: `new Buffer()`, `url.parse()` on untrusted input
+- Python: `datetime.utcnow()` (deprecated in 3.12), `asyncio.get_event_loop()` outside a running loop
+- React: legacy lifecycle methods (`componentWillMount`, `componentWillReceiveProps`)
+- Perl: smartmatch `~~` and `given`/`when`, indirect object syntax, two-argument `open` (see `languages/perl.md` section 8)
+- A runtime version declared in the manifest that is past end of life
+
+**Example:**
+```perl
+if ($sku ~~ @discontinued) { ... }   # ❌ smartmatch: deprecated since Perl 5.38
+```
+
+**Suggestion:** `if (any { $_ eq $sku } @discontinued)` with `List::Util`.
 
 ---
 
@@ -395,6 +448,6 @@ Code that runs on module import: I/O, network calls, DB connections, file writes
 | Category | Dimensions |
 |----------|-----------|
 | **security** | sensitive-data-exposure, lack-of-authentication, known-vulnerabilities, input-validation-gaps, secret-leakage-in-logs |
-| **correctness** | silent-error-handling, default-return-masking, broken-implementation, unhandled-async, implementation-drift |
-| **maintainability** | dead-code, duplicate-code, type-safety-escapes, commented-out-code, todo-fixme-debt, complexity-hotspots, long-files, orphaned-dependencies, circular-dependencies, inconsistent-patterns |
+| **correctness** | silent-error-handling, default-return-masking, broken-implementation, unhandled-async, implementation-drift, language-pitfalls |
+| **maintainability** | dead-code, duplicate-code, type-safety-escapes, commented-out-code, todo-fixme-debt, complexity-hotspots, long-files, orphaned-dependencies, circular-dependencies, inconsistent-patterns, deprecated-features |
 | **quality** | test-coverage, logging-hygiene, hardcoded-configuration, side-effects-on-load |

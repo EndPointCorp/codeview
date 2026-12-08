@@ -35,14 +35,16 @@ CodeView uses **Claude Code as the analysis engine**. Instead of building langua
 - Broken implementation (code that doesn't do what it claims)
 - Unhandled async (floating promises, missing `await`)
 - Implementation drift (docs/comments contradict the code)
+- Language pitfalls (valid code that misuses the language's semantics, e.g. Perl context bugs or `||` vs `//`)
 
 ### Maintainability
 - Dead code, duplicate code
 - Type safety escapes (`any`, `@ts-ignore`, unsafe casts)
 - Commented-out code, TODO/FIXME debt
 - Complexity hotspots, long files / god objects
-- Orphaned/circular dependencies
+- Orphaned/circular dependencies (including dependencies used but never declared)
 - Inconsistent patterns (error handling, naming)
+- Deprecated language features and end-of-life runtimes
 
 ### Quality
 - Test coverage
@@ -51,6 +53,18 @@ CodeView uses **Claude Code as the analysis engine**. Instead of building langua
 - Side effects on module load
 
 See [`skill/codeview/reference/dimensions.md`](skill/codeview/reference/dimensions.md) for the full list with detection patterns.
+
+## Language Support
+
+CodeView works on any language Claude can read. Some languages also have a dedicated reference in [`skill/codeview/reference/languages/`](skill/codeview/reference/languages/), which the skill loads only when that language is detected. A reference adds detection rules, extra directories to skip, per-dimension patterns, a list of idioms that must **not** be flagged, and optional static tools.
+
+| Language | Reference | Highlights |
+|----------|-----------|------------|
+| Perl | [`perl.md`](skill/codeview/reference/languages/perl.md) | cpanfile/Carton/Dist::Zilla detection, shebang-only scripts, skips `local/` and `blib/`, CGI/Mojolicious/Dancer2/Catalyst/Interchange, template-engine escaping rules, target-version awareness, optional `perlcritic` and `cpan-audit` |
+
+The analyzer never executes the project's code. That rules out "checks" such as `perl -c`, which runs `BEGIN` blocks and `use` statements.
+
+Test projects with known planted issues, and a script that scores a report against them, live in [`fixtures/`](fixtures/README.md).
 
 ## Installation
 

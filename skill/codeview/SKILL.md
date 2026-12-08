@@ -19,6 +19,7 @@ Produce a **structured, actionable** JSON report identifying real issues in the 
 4. **Respect ignores.** Skip `node_modules`, `vendor`, `dist`, `build`, `.git`, `.venv`, generated files, and anything in `.gitignore`.
 5. **Don't analyze your own output.** Skip `.codeview/` itself.
 6. **Write atomically.** Write the report to `.codeview/report.json.tmp` then rename to `.codeview/report.json` so partial writes don't corrupt the UI state.
+7. **Never execute the project's code.** No builds, test runs, installs or compile checks: not `make`, test runners, `npm install` / `pip install` (they run package scripts), or `perl -c` (it executes every `BEGIN` block and `use` statement). Only read files, plus the optional static tools a language reference allows.
 
 ## Workflow
 
@@ -47,8 +48,9 @@ Read manifest files to identify languages, frameworks, and tooling:
 | `composer.json` | PHP |
 | `mix.exs` | Elixir |
 | `.csproj` | C# |
+| `cpanfile` / `cpanfile.snapshot` / `Makefile.PL` / `Build.PL` / `dist.ini` | Perl, cpanm/Carton/Dist::Zilla, Mojolicious/Dancer2/Catalyst/CGI |
 
-Count files per language by extension. The language with the most files (or LOC) is `primary`.
+Count files per language by extension. Scripts in `bin/`, `script/`, `scripts/` and `cgi-bin/` often have no extension: read their first line and use the shebang (`#!/usr/bin/env perl`, `#!/usr/bin/python3`, ...) to assign a language. The language with the most files (or LOC) is `primary`.
 
 Populate `techStack` in the report. Add a `notes` field with any interesting observations (monorepo structure, unusual layout, etc.).
 
@@ -59,6 +61,16 @@ If the project is a git repo, also capture:
 - `gitBranch` — current `git rev-parse --abbrev-ref HEAD`
 
 Both are top-level fields in the report JSON. Omit them for non-git projects.
+
+### Step 2c: Load Language References
+
+Some languages have a dedicated reference in `reference/languages/` with detection rules, extra skip lists, per-dimension patterns, idioms that must **not** be flagged, and optional static tools. For every language in `techStack.languages` that has one, read it now, even if the language is not `primary`:
+
+| Language | Reference |
+|----------|-----------|
+| Perl | `reference/languages/perl.md` |
+
+For files in that language, the reference takes precedence over the generic examples in `reference/dimensions.md`.
 
 ### Step 3: Walk the File Tree
 
@@ -77,6 +89,8 @@ And these file patterns:
 *.pyc, *.so, *.dylib, *.dll, *.exe, *.bin, *.lock
 ```
 
+Also apply the skip lists of every language reference loaded in Step 2c (for Perl: `local/`, `blib/`, `inc/`, `fatlib/`, `cover_db/` and others).
+
 Binary files (images, PDFs, archives) — skip content analysis but include in file count.
 
 ### Step 4: Analyze Each File
@@ -90,22 +104,28 @@ For every source file in the scan set:
    - **file**: path relative to `projectRoot`
    - **line**: 1-indexed line number
    - **endLine**: optional, for multi-line issues
-   - **dimension**: one of the 24 dimension IDs
+   - **dimension**: one of the 26 dimension IDs
    - **category**: `security` / `correctness` / `maintainability` / `quality`
    - **severity**: `critical` / `high` / `medium` / `low`
    - **title**: short one-liner (what's wrong)
    - **description**: full explanation (why it matters)
    - **codeSnippet**: 3-10 line excerpt showing the issue
    - **suggestion**: how to fix it
-   - **references**: optional links (CVEs, best-practice guides)
+   - **references**: optional links (CVEs, best-practice guides) or rule IDs (e.g. a Perl::Critic policy name)
+   - **confidence**: optional, `high` / `medium` / `low`: how sure you are the finding is real (see below)
 
 **Which dimensions to check per file** depends on the file type and project. Use judgment:
 - An API route handler → check `lack-of-authentication`, `input-validation-gaps`
 - A catch block → check `silent-error-handling`
 - A TypeScript file → check `type-safety-escapes`
 - A test file → skip most security dimensions, check for coverage gaps
+- A file in a language with a reference (Step 2c) → use that reference's file roles and patterns
 
 Don't check every dimension on every file — it's wasteful. Check what's relevant.
+
+**Confidence.** Set `confidence` when it isn't obviously `high`. Use `medium` when the finding depends on code or configuration elsewhere that you checked, and `low` when dynamic features (reflection, dispatch by name, plugins, templates) could make it wrong. Most `dead-code` and `orphaned-dependencies` findings in dynamic languages are `medium` or `low`. Report an uncertain but plausible finding with `low` confidence rather than dropping it or overstating it; drop findings you don't actually believe.
+
+**Optional static tools.** If a language reference lists static analysis tools and they are already installed, you may run them for leads. Never install tools, and never run anything that executes project code (Critical Rule 7). Read the code to confirm each lead before reporting it.
 
 ### Step 5: Severity Guidelines
 
@@ -231,7 +251,7 @@ See `reference/schema.json` for the formal JSON schema and `SCHEMA.md` in the pr
 
 ## Dimension Reference
 
-See `reference/dimensions.md` for all 24 dimensions with detection patterns, examples, and suggested severities.
+See `reference/dimensions.md` for all 26 dimensions with detection patterns, examples, and suggested severities. Language-specific patterns are in `reference/languages/`.
 
 ## Incremental Scans
 
@@ -250,3 +270,4 @@ See `reference/incremental.md` for the full incremental strategy. Key points:
 - ❌ Don't write to any location outside `.codeview/`
 - ❌ Don't modify source files — this is read-only analysis
 - ❌ Don't block on running external tools you don't have — use your own code reading ability
+- ❌ Don't execute the project's code, including compile checks such as `perl -c`
