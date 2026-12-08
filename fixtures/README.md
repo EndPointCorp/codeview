@@ -24,7 +24,7 @@ was planted.
 
 | Fixture | What it tests |
 |---------|---------------|
-| `perl/legacy-cgi` | A CGI/DBI shop targeting Perl 5.16 with 23 planted issues: SQL and shell injection, CGI.pm list-context `param`, XSS, a hardcoded password, `return undef` in list context, `\|\|` vs `//`, lexical `sort`, stale `$1`, `==` on strings, `open ... \|\| die`, smartmatch, and more. Also checks that an extensionless script (`cgi-bin/report`) is detected and that the Carton `local/` folder is skipped. |
+| `perl/legacy-cgi` | A CGI/DBI shop targeting Perl 5.16 with 22 planted issues: SQL and shell injection, CGI.pm list-context `param`, XSS, a hardcoded password, `return undef` in list context, `\|\|` vs `//`, lexical `sort`, stale `$1`, `==` on strings, `open ... \|\| die`, and more. Also checks that the end-of-life Perl target is reported, that an extensionless script (`cgi-bin/report`) is detected and that the Carton `local/` folder is skipped. Smartmatch (`~~`) is a minor issue only: it is valid on the 5.16 target. |
 | `perl/modern-clean` | A Mojolicious app targeting Perl 5.36 written with correct idioms that look suspicious to a non-Perl reviewer: `use v5.36` without `use strict`, unchecked DBI calls under `RaiseError`, `autodie`, bare `return;`, `return undef` in an `under` callback, `eval { $dbh->rollback }`, quoted heredoc SQL, list-form `system`. Measures false positives. Test-coverage findings (medium or lower) are expected: the web routes and `Notes::Export` have no tests. |
 
 ## Running an evaluation

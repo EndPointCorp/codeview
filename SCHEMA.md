@@ -58,7 +58,7 @@ The report is a single JSON file at `.codeview/report.json` that the web app ren
 | `packageManagers` | string[] | `npm`, `pnpm`, `yarn`, `pip`, `poetry`, `cargo`, etc. |
 | `testFrameworks` | string[] | `vitest`, `jest`, `pytest`, `go test`, etc. |
 | `buildTools` | string[] | `tsup`, `vite`, `webpack`, `esbuild`, etc. |
-| `runtime` | string? | `node`, `deno`, `bun`, `python`, `go`, etc. |
+| `runtime` | string? | Runtime and target version where known: `node 20`, `python 3.11`, `go 1.22`, etc. |
 | `notes` | string? | Freeform observations from Claude. |
 
 ## `overall`
@@ -184,7 +184,7 @@ Flat array of all findings. Each issue has a stable ID so the tree can reference
 | `description` | string | Full explanation of the issue and why it matters. |
 | `codeSnippet` | string? | Relevant code excerpt. |
 | `suggestion` | string? | How to fix it. |
-| `references` | string[]? | External docs, CVE IDs, best-practice links, or rule IDs such as a Perl::Critic policy name. |
+| `references` | string[]? | External docs, CVE IDs, best-practice links, or rule IDs such as a linter rule name. |
 | `confidence` | `"high"` \| `"medium"` \| `"low"`? | How sure the analyzer is that the finding is real. Omitted means `high`. `low` is typical for dead-code findings in dynamic languages. Does not affect score or status. |
 
 ## Status Rules

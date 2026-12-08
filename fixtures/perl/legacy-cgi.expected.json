@@ -126,7 +126,7 @@
       "line": 34,
       "dimensions": [
         "default-return-masking",
-        "language-pitfalls"
+        "broken-implementation"
       ],
       "minSeverity": "medium",
       "why": "return undef is a true one-element list in list context; the report script counts missing customers as found"
@@ -136,7 +136,6 @@
       "file": "lib/Shop/DB.pm",
       "line": 42,
       "dimensions": [
-        "language-pitfalls",
         "side-effects-on-load",
         "broken-implementation"
       ],
@@ -149,7 +148,6 @@
       "line": 25,
       "dimensions": [
         "input-validation-gaps",
-        "language-pitfalls",
         "broken-implementation"
       ],
       "minSeverity": "medium",
@@ -180,7 +178,6 @@
       "file": "lib/Shop/Util.pm",
       "line": 42,
       "dimensions": [
-        "language-pitfalls",
         "broken-implementation"
       ],
       "minSeverity": "medium",
@@ -191,7 +188,6 @@
       "file": "lib/Shop/Util.pm",
       "line": 48,
       "dimensions": [
-        "language-pitfalls",
         "broken-implementation"
       ],
       "minSeverity": "medium",
@@ -202,8 +198,8 @@
       "file": "lib/Shop/Util.pm",
       "line": 54,
       "dimensions": [
-        "language-pitfalls",
-        "broken-implementation"
+        "broken-implementation",
+        "silent-error-handling"
       ],
       "minSeverity": "medium",
       "why": "$1/$2 used without checking the match: a failed match returns the previous match's captures"
@@ -213,7 +209,6 @@
       "file": "lib/Shop/Util.pm",
       "line": 60,
       "dimensions": [
-        "language-pitfalls",
         "broken-implementation"
       ],
       "minSeverity": "medium",
@@ -224,22 +219,11 @@
       "file": "lib/Shop/Util.pm",
       "line": 66,
       "dimensions": [
-        "language-pitfalls",
-        "silent-error-handling"
+        "silent-error-handling",
+        "broken-implementation"
       ],
       "minSeverity": "medium",
       "why": "open ... || die: || binds to $path, so a failed open is never detected"
-    },
-    {
-      "id": "L22",
-      "file": "lib/Shop/Util.pm",
-      "line": 80,
-      "dimensions": [
-        "deprecated-features",
-        "language-pitfalls"
-      ],
-      "minSeverity": "low",
-      "why": "Smartmatch is deprecated (and experimental since 5.18)"
     },
     {
       "id": "L23",
@@ -286,7 +270,6 @@
       "file": "cpanfile",
       "line": 1,
       "dimensions": [
-        "deprecated-features",
         "known-vulnerabilities"
       ],
       "why": "Targets Perl 5.16, long out of upstream support"
@@ -297,8 +280,7 @@
       "line": 5,
       "dimensions": [
         "side-effects-on-load",
-        "hardcoded-configuration",
-        "language-pitfalls"
+        "hardcoded-configuration"
       ],
       "why": "use lib '../lib' resolves against the current directory, not the script's"
     },
@@ -308,7 +290,7 @@
       "line": 38,
       "dimensions": [
         "silent-error-handling",
-        "deprecated-features"
+        "input-validation-gaps"
       ],
       "why": "Unchecked two-argument open with a bareword filehandle"
     },
@@ -318,7 +300,6 @@
       "line": 19,
       "dimensions": [
         "default-return-masking",
-        "language-pitfalls",
         "broken-implementation"
       ],
       "why": "Counts undef entries from find_customer as customers"
@@ -340,6 +321,12 @@
         "broken-implementation"
       ],
       "why": "qty isn't range-checked: zero or negative quantities give zero or negative order totals"
+    },
+    {
+      "id": "N10",
+      "file": "lib/Shop/Util.pm",
+      "line": 80,
+      "why": "Smartmatch: valid on the 5.16 target, but experimental from 5.18 and deprecated in 5.38, so it blocks moving off the end-of-life runtime"
     }
   ],
   "mustNotFlag": [

@@ -90,15 +90,18 @@ A file needs re-analysis if:
 - Its language/extension changed (rename to a different type)
 - A dependency it imports was updated (can optionally be ignored for v1)
 
-Some changes affect findings in files that did not change:
-- **Dependency manifests and lockfiles** (`package.json`, `package-lock.json`, `requirements.txt`, `cpanfile`, `cpanfile.snapshot`, `Makefile.PL`, ...) → re-run the project-wide `known-vulnerabilities` and `orphaned-dependencies` checks.
-- **Linter configuration** used by an optional static tool (for example `.perlcriticrc`) → re-run that tool's checks on every file of that language.
-- **A module's exported interface** (exports, base classes, roles) → consider re-analyzing the files that import it.
-
-Language references in `languages/` may list more triggers.
-
 A file is **deleted** if:
 - It's missing from the working tree AND not in `git ls-files`
+
+## Project-Wide Changes
+
+Some files affect findings in *other* files. If the changed set includes any of these, re-analyzing only the changed files leaves stale findings:
+
+- **Dependency manifests and lockfiles** → re-run `known-vulnerabilities` and `orphaned-dependencies` for the whole project.
+- **Runtime version declarations** (version files, manifest version fields, CI config, Dockerfile base images) → re-determine the target version (`SKILL.md` Step 2), re-check the end-of-life finding, and re-check version-dependent findings in other files.
+- **Shared configuration that changes what is safe** (database connection setup, framework or template-engine settings, error-handling or strictness settings, lint/type-checker config) → also re-analyze the files that use that configuration, since the "check whether something already handles it" rule (`SKILL.md` Step 4) may now give a different answer.
+
+If you can't tell which files depend on the changed configuration, run a full scan instead.
 
 ## First-Run Optimization
 

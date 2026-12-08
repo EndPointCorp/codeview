@@ -2,7 +2,7 @@
 
 This document lists every dimension CodeView tracks. Each has an ID, category, severity guidance, detection hints, and an example. When analyzing code, use the **ID** as the `dimension` field in issues.
 
-The examples here are mostly JavaScript/TypeScript. Language references in `languages/` (for example `languages/perl.md`) give each dimension's patterns for that language, plus idioms that look wrong but are correct. When one is loaded, follow it for files in that language.
+**The dimensions are language-agnostic.** Detection hints describe the concept; the code examples happen to use one language for brevity. Apply each dimension through the equivalent idioms of the language and framework you are analyzing, and skip a dimension where it has no meaningful equivalent. Before reporting, follow the "confirm it is real" checks in `SKILL.md` Step 4.
 
 ## Security
 
@@ -16,8 +16,6 @@ Hardcoded secrets, API keys, tokens, passwords, private keys, or connection stri
 - High-entropy base64/hex strings in source
 - `.env` values committed to git
 - Private keys in PEM format
-- Weak cryptography protecting secrets (OWASP "cryptographic failures"): non-cryptographic random numbers for tokens or session IDs, passwords hashed with MD5/SHA-1/unsalted hashes, TLS certificate verification turned off
-- Debug or development modes enabled in production configuration (detailed error pages that expose internals)
 
 **Example:**
 ```ts
@@ -34,7 +32,7 @@ const API_KEY = "sk-proj-abc123..."  // ❌ hardcoded secret
 HTTP endpoints, API routes, or sensitive operations without authentication or authorization checks.
 
 **Detection:**
-- Express/Fastify/Koa routes that read/write data without middleware
+- Routes, controllers, or handlers (in any web framework) that read/write data without an auth check or middleware
 - Admin endpoints accessible without role checks
 - File upload/download without ownership verification
 
@@ -56,9 +54,9 @@ app.delete('/users/:id', async (req, res) => {
 Dependencies with known CVEs.
 
 **Detection:**
-- Parse `package-lock.json`, `pnpm-lock.yaml`, `requirements.txt`, `Cargo.lock`, `go.sum`, `cpanfile.snapshot`
-- Cross-reference with OSV / advisory databases (for Perl, the CPAN Security Advisory database via `cpan-audit`)
-- Dependencies copied into the source tree, and the language runtime itself (an interpreter version out of security support)
+- Parse the project's lockfiles or pinned dependency manifests (e.g. `package-lock.json`, `requirements.txt`, `Cargo.lock`, `go.sum`)
+- Cross-reference with OSV / the ecosystem's advisory database, if available
+- An end-of-life language runtime or interpreter is also reported here (see `SKILL.md` Step 2)
 
 **Example:**
 ```
@@ -73,10 +71,13 @@ lodash@4.17.21 → GHSA-r5fr-rjxr-66jc (code injection)
 Unvalidated user input flowing into dangerous sinks: SQL queries, shell commands, file paths, HTML rendering.
 
 **Detection:**
-- String concatenation into SQL queries
-- `exec()` / `spawn()` with user input
-- `fs.readFile(userProvidedPath)` without sanitization
-- `innerHTML = userInput` without escaping
+- SQL built by string concatenation or interpolation instead of placeholders/bound parameters
+- Shell commands built as a single string containing user input
+- File paths or file-open modes derived from user input without sanitization
+- Unescaped user input in HTML output, including templates (check the template engine's default escaping)
+- Dynamic code evaluation of user input
+- Deserializing untrusted data into live objects
+- User input used as a regex, or validation regexes that are unanchored or accept trailing newlines
 
 **Example:**
 ```ts
@@ -93,10 +94,11 @@ db.query(`SELECT * FROM users WHERE email = '${email}'`)  // ❌ SQL injection
 Logging statements that expose secrets, credentials, or PII.
 
 **Detection:**
-- `console.log(req.headers)` — exposes Authorization header
-- `console.log(req.body)` — may contain passwords
-- `console.log(error)` on auth errors — may leak tokens in error details
-- `console.log(process.env)` — exposes everything
+- Logging or dumping request headers — exposes the Authorization header
+- Logging or dumping request bodies — may contain passwords
+- Logging full error objects on auth paths — may leak tokens in error details
+- Dumping the whole environment or config
+- Error messages or stack traces that include connection strings or function arguments
 
 **Example:**
 ```ts
@@ -113,9 +115,11 @@ console.log('Request:', req)  // ❌ logs headers, body, everything
 Catch blocks that swallow errors without logging, rethrowing, or handling. A major source of invisible bugs in AI-generated code.
 
 **Detection:**
-- Empty catch: `catch {}`, `catch (e) {}`
-- `.catch(() => {})` or `.catch(() => null)`
-- `try { ... } catch { return default }` (when default hides a real failure)
+- Empty error handlers (catch/rescue/except blocks that do nothing)
+- Error handlers that return a default that hides a real failure
+- Ignored return values from operations that report failure through their return value (I/O, process execution, closes) — unless the project configures them to raise automatically
+- Error checks that inspect the error indicator unreliably (e.g. after it may have been reset)
+- Globally suppressed warnings or error output
 
 **Example:**
 ```ts
@@ -149,7 +153,7 @@ async function getUsers() {
 }
 ```
 
-**Suggestion:** Return a `Result<T, E>` type or let errors propagate.
+**Suggestion:** Raise/throw, return an explicit error or result type, or let errors propagate.
 
 ---
 
@@ -160,7 +164,7 @@ Code that doesn't do what its name, comments, or tests claim. Often found when A
 
 **Detection:**
 - Function name vs body mismatch
-- JSDoc that contradicts the implementation
+- Doc comments that contradict the implementation
 - Tests that don't actually exercise the claimed behavior
 
 **Example:**
@@ -176,14 +180,13 @@ function getActiveUser() {
 ### `unhandled-async`
 **Category:** correctness · **Typical severity:** high
 
-Floating promises or futures, missing `await`, async functions without error handling, and other concurrent work that is started and then lost.
+Asynchronous or concurrent work whose result or failure is never observed: unawaited promises/futures/tasks, missing error handlers, child processes or threads never joined or reaped.
 
 **Detection:**
-- `fn()` where `fn` returns a promise but result is not awaited
+- A call that returns a promise/future/task whose result is never awaited or checked
 - Async callbacks passed to synchronous APIs
-- `.then()` without `.catch()`
-- Event-loop watchers or futures created and immediately discarded (they never fire)
-- Child processes or threads started and never waited for
+- Async chains with no error handler
+- Spawned processes or threads never waited on (zombies, lost failures)
 
 **Example:**
 ```ts
@@ -201,7 +204,8 @@ function createUser(data) {
 Documentation, comments, types, or README sections that contradict the actual code.
 
 **Detection:**
-- JSDoc parameter list doesn't match function signature
+- Doc comment or API documentation parameter list doesn't match the function signature
+- Documentation for functions that no longer exist
 - README claims a feature that was removed
 - Type annotations that don't match runtime behavior
 
@@ -216,27 +220,6 @@ function getUser(userId: string): User | null { ... }  // ❌ types don't match 
 
 ---
 
-### `language-pitfalls`
-**Category:** correctness · **Typical severity:** high or medium
-
-Code that is valid but misuses the language's semantics, so it does something other than what the author meant. These bugs pass a casual read because the code looks idiomatic. Each language reference lists its own pitfalls (Perl: `languages/perl.md` section 7).
-
-**Detection:**
-- JavaScript: `==` coercion surprises, `parseInt` without a radix, `for...in` over arrays, lost `this` in callbacks
-- Python: mutable default arguments, closures capturing a loop variable
-- Perl: scalar vs list context, `||` where `//` was meant, `==` on strings, stale `$1` after a failed match
-
-**Example:**
-```python
-def add_item(item, items=[]):   # ❌ the same list is shared across calls
-    items.append(item)
-    return items
-```
-
-**Suggestion:** Use the language's correct idiom (`items=None`, then create the list inside).
-
----
-
 ## Maintainability
 
 ### `dead-code`
@@ -248,6 +231,8 @@ Exported functions, classes, variables, or entire files that are never imported 
 - Exported symbols with zero references
 - Unreachable code after return/throw
 - Commented-out feature flags that can never be true
+
+In languages with dynamic dispatch (methods called by name, reflection, routing strings, calls from templates), a symbol with no direct references may still be used. Search for those uses before reporting, and don't report unless confident.
 
 ---
 
@@ -265,15 +250,13 @@ Same or near-identical code blocks repeated across files. Hard for AI to spot si
 ### `type-safety-escapes`
 **Category:** maintainability · **Typical severity:** medium
 
-Escapes from the language's type or strictness checks that hide real errors. Common AI anti-pattern — when a type error appears, AI adds `any` or `@ts-ignore` instead of fixing the underlying issue. In dynamic languages this covers strictness escapes: disabled strict mode, blanket warning suppression, linter-disable comments without a reason.
+Escapes from the language's type or strictness checks that hide real errors. Common AI anti-pattern — when a type or lint error appears, AI silences it instead of fixing the underlying issue.
 
 **Detection:**
-- `any` type annotations
-- `@ts-ignore`, `@ts-expect-error` without explanation
-- `as unknown as X` double casts
-- Non-null assertion `!` where the value can genuinely be null
-- `# type: ignore` (Python) without a code or reason
-- Perl: missing `use strict`, broad `no strict`, `## no critic` without a policy name (see `languages/perl.md`)
+- Catch-all types or unchecked casts used to silence an error
+- Type-checker or linter suppression comments without an explanation
+- Strictness or safety modes missing, or turned off in a broad scope, where the language supports them
+- Assertions that a value can't be null/undefined where it genuinely can
 
 **Example:**
 ```ts
@@ -290,6 +273,7 @@ Block comments containing code that was "temporarily" disabled. Usually pure noi
 **Detection:**
 - Multi-line comments containing syntactically valid code
 - Single-line comments starting with code-like patterns (`// if (...)`, `// await ...`)
+- Code disabled in other ways: always-false conditionals, documentation blocks, or after an end-of-code marker
 
 ---
 
@@ -322,7 +306,7 @@ Functions with high cyclomatic complexity — hard to verify, usually AI-generat
 Files that are too long or classes with too many responsibilities (god objects).
 
 **Detection:**
-- Files > 500 lines
+- Files > 500 lines of code (exclude embedded documentation and data sections)
 - Classes with > 20 methods
 - Modules exporting > 15 symbols
 
@@ -331,13 +315,12 @@ Files that are too long or classes with too many responsibilities (god objects).
 ### `orphaned-dependencies`
 **Category:** maintainability · **Typical severity:** low
 
-Packages listed in `package.json` (or equivalent) but never imported. Left behind after AI refactoring. Also the reverse: packages the code imports but the manifest doesn't declare, which work on a developer's machine and fail in deployment.
+Packages listed in the dependency manifest but never imported. Left behind after AI refactoring. The reverse — modules imported but not declared — is also worth reporting.
 
 **Detection:**
-- `depcheck` for Node.js
-- Unused imports in Python/Go/Rust
-- Perl: compare `cpanfile` / `Makefile.PL` prerequisites with `use`/`require` and string-loaded plugins (see `languages/perl.md`)
-- Remember modules loaded by name (plugins, database drivers named in connection strings) count as used
+- Compare declared dependencies with imports (ecosystem tools like `depcheck` if available)
+- Unused imports
+- Beware dependencies loaded by name (plugins, drivers named in config or connection strings) — they look unused but aren't
 
 ---
 
@@ -347,8 +330,8 @@ Packages listed in `package.json` (or equivalent) but never imported. Left behin
 Module import cycles. Usually indicates architectural boundary violation.
 
 **Detection:**
-- `madge` for JS/TS
-- Language-specific module graph tools
+- Follow imports between the project's own modules
+- Module graph tools for the ecosystem, if available (e.g. `madge`)
 
 ---
 
@@ -364,27 +347,6 @@ Inconsistent use of patterns across the codebase: error handling styles, naming 
 
 ---
 
-### `deprecated-features`
-**Category:** maintainability · **Typical severity:** medium
-
-Language features, APIs or runtime versions that are deprecated, removed in newer versions, or out of security support. They block upgrades and often have safer replacements. Judge them against the project's target runtime version, not the newest one.
-
-**Detection:**
-- Node.js: `new Buffer()`, `url.parse()` on untrusted input
-- Python: `datetime.utcnow()` (deprecated in 3.12), `asyncio.get_event_loop()` outside a running loop
-- React: legacy lifecycle methods (`componentWillMount`, `componentWillReceiveProps`)
-- Perl: smartmatch `~~` and `given`/`when`, indirect object syntax, two-argument `open` (see `languages/perl.md` section 8)
-- A runtime version declared in the manifest that is past end of life
-
-**Example:**
-```perl
-if ($sku ~~ @discontinued) { ... }   # ❌ smartmatch: deprecated since Perl 5.38
-```
-
-**Suggestion:** `if (any { $_ eq $sku } @discontinued)` with `List::Util`.
-
----
-
 ## Quality
 
 ### `test-coverage`
@@ -393,7 +355,7 @@ if ($sku ~~ @discontinued) { ... }   # ❌ smartmatch: deprecated since Perl 5.3
 Missing or insufficient test coverage for critical paths.
 
 **Detection:**
-- Parse coverage reports if available (`coverage/lcov.info`, `coverage.xml`)
+- Parse existing coverage reports if available (e.g. `coverage/lcov.info`, `coverage.xml`) — don't run the test suite to produce one
 - Flag files with zero tests
 - Flag critical paths (auth, payments, data writes) without tests
 
@@ -405,10 +367,10 @@ Missing or insufficient test coverage for critical paths.
 Debug logs left in production code, missing logs at critical paths, inconsistent log levels.
 
 **Detection:**
-- `console.log` in non-test files (unless the project uses console explicitly)
-- `debugger` statements
-- Missing error logs in catch blocks that do handle the error
-- `console.log('here')`, `console.log('debug')` — obvious debug leftovers
+- Raw debug prints to stdout/stderr in non-test files (unless the project logs that way deliberately)
+- Debugger breakpoints or hooks left in code
+- Missing error logs in error handlers that do handle the error
+- Obvious debug leftovers (`print('here')`, dumping a whole data structure)
 
 ---
 
@@ -437,9 +399,9 @@ setTimeout(checkHealth, 300000)  // ❌ what is 300000?
 Code that runs on module import: I/O, network calls, DB connections, file writes. Breaks testing and slows startup.
 
 **Detection:**
-- Top-level `await` with side effects
-- Top-level `fs.readFileSync`, `fetch()`, `new Database(...)`
+- Module-level, static-initializer, or compile-time code that does I/O, network calls, or opens database connections
 - Singleton instantiation at import time
+- Changing global interpreter or process state at load time without scoping it
 
 ---
 
@@ -448,6 +410,6 @@ Code that runs on module import: I/O, network calls, DB connections, file writes
 | Category | Dimensions |
 |----------|-----------|
 | **security** | sensitive-data-exposure, lack-of-authentication, known-vulnerabilities, input-validation-gaps, secret-leakage-in-logs |
-| **correctness** | silent-error-handling, default-return-masking, broken-implementation, unhandled-async, implementation-drift, language-pitfalls |
-| **maintainability** | dead-code, duplicate-code, type-safety-escapes, commented-out-code, todo-fixme-debt, complexity-hotspots, long-files, orphaned-dependencies, circular-dependencies, inconsistent-patterns, deprecated-features |
+| **correctness** | silent-error-handling, default-return-masking, broken-implementation, unhandled-async, implementation-drift |
+| **maintainability** | dead-code, duplicate-code, type-safety-escapes, commented-out-code, todo-fixme-debt, complexity-hotspots, long-files, orphaned-dependencies, circular-dependencies, inconsistent-patterns |
 | **quality** | test-coverage, logging-hygiene, hardcoded-configuration, side-effects-on-load |
