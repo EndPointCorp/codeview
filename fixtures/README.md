@@ -61,29 +61,42 @@ a prompt change helped or hurt.
 
 ## Results so far
 
-One scan per cell, December 2026, comparing the skill before the Perl
-reference was added (`main`) with the skill after it. Each scan was a fresh
-Claude Code agent that read only the skill and the fixture copy.
+One scan per cell, December 2026, all scored with the current answer keys.
+Each scan was a fresh Claude Code agent that read only the skill and a copy of
+the fixture.
 
-| Fixture | Measure | Before | After |
-|---------|---------|--------|-------|
-| `legacy-cgi` | Planted issues found (right dimension) | 21/23 | 23/23 |
-| | Planted issues found at the right line, any dimension | 23/23 | 23/23 |
-| | Minor issues found | 6/9 | 9/9 |
-| | False positives | 0 | 0 |
-| | `techStack.runtime` | `Perl >= 5.016` | `perl 5.16` |
-| | Findings with `confidence` set | 0/32 | 38/38 (30 high, 8 medium) |
-| `modern-clean` | False positives | 0 | 0 |
-| | Other findings | 0 | 3: a real UTF-8 double-encoding bug (since fixed in the fixture) and two test-coverage gaps |
+- **Original**: the skill before any Perl work (`e9f2fe9`).
+- **Perl reference**: an experiment that added a 640-line Perl reference file
+  and two new dimensions. Not merged; superseded by the language-agnostic
+  approach.
+- **Current**: the language-agnostic skill (`1d061c7`) plus the optional
+  `confidence` field.
 
-Before the change, the skill already found nearly every planted bug and made
-no false positives on correct Perl idioms. The changes mainly improved how
-findings are classified (`language-pitfalls`, `deprecated-features`), surfaced
-smaller issues (an end-of-life Perl target, a relative `use lib`, a bareword
-two-argument `open`), and caught one subtle bug the old skill missed. One run
-per cell is a small sample: re-run before drawing firm conclusions, and add
-harder fixtures (large files, templates, dynamic dispatch) to find where the
-two versions really differ.
+| Fixture | Measure | Original | Perl reference | Current |
+|---------|---------|----------|----------------|---------|
+| `legacy-cgi` | Planted issues, right dimension | 22/22 | 16/22 * | 22/22 |
+| | Planted issues at the right line, any dimension | 22/22 | 22/22 | 22/22 |
+| | Minor issues found | 8/10 | 9/10 | 9/10 |
+| | False positives | 0 | 0 | 0 |
+| | `techStack.runtime` | `Perl >= 5.016` | `perl 5.16` | `perl 5.16` |
+| | Findings with `confidence` set | 0/32 | 38/38 | 9/37 |
+| `modern-clean` | False positives | 0 | 0 | 0 |
+| | Other findings | none | 3 ** | 2 *** |
+
+\* Six pitfalls were filed under `language-pitfalls`, a dimension that only
+existed in that experiment.
+\*\* A real UTF-8 double-encoding bug (since fixed in the fixture) and two
+test-coverage gaps.
+\*\*\* A test-coverage gap, and a **high** `known-vulnerabilities` finding
+saying Perl 5.36 is end-of-life. That finding fails the fixture's severity
+limit: `requires 'perl', '5.036'` is a minimum version, not the runtime the app
+is deployed on, so it is arguably a false positive. A separate run of `1d061c7`
+alone did not report it, so it may be run-to-run variation.
+
+The skill already found nearly every planted bug before any Perl work, and
+none of the versions flagged the correct Perl idioms in `modern-clean`. These
+fixtures are too easy to separate the versions much; scans of real Perl
+projects, and repeated runs, are the better test.
 
 ## Answer key format
 
