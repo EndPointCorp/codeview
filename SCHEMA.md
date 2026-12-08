@@ -58,7 +58,7 @@ The report is a single JSON file at `.codeview/report.json` that the web app ren
 | `packageManagers` | string[] | `npm`, `pnpm`, `yarn`, `pip`, `poetry`, `cargo`, etc. |
 | `testFrameworks` | string[] | `vitest`, `jest`, `pytest`, `go test`, etc. |
 | `buildTools` | string[] | `tsup`, `vite`, `webpack`, `esbuild`, etc. |
-| `runtime` | string? | `node`, `deno`, `bun`, `python`, `go`, etc. |
+| `runtime` | string? | Runtime and target version where known: `node 20`, `python 3.11`, `go 1.22`, etc. |
 | `notes` | string? | Freeform observations from Claude. |
 
 ## `overall`

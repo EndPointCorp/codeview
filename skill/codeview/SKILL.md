@@ -19,6 +19,7 @@ Produce a **structured, actionable** JSON report identifying real issues in the 
 4. **Respect ignores.** Skip `node_modules`, `vendor`, `dist`, `build`, `.git`, `.venv`, generated files, and anything in `.gitignore`.
 5. **Don't analyze your own output.** Skip `.codeview/` itself.
 6. **Write atomically.** Write the report to `.codeview/report.json.tmp` then rename to `.codeview/report.json` so partial writes don't corrupt the UI state.
+7. **Stay language-agnostic.** CodeView works on any language. The dimensions are general concepts; apply each one using the idioms of the language and framework you are reading. Examples in this skill are illustrative, not a list of what to look for.
 
 ## Workflow
 
@@ -34,7 +35,7 @@ Full scan analyzes every source file. Incremental analyzes only files changed si
 
 ### Step 2: Detect Tech Stack
 
-Read manifest files to identify languages, frameworks, and tooling:
+Read manifest files to identify languages, frameworks, and tooling. The table below shows common examples, not a complete list — recognize any ecosystem's manifests, build files, and lockfiles the same way:
 
 | File | Detects |
 |------|---------|
@@ -48,7 +49,11 @@ Read manifest files to identify languages, frameworks, and tooling:
 | `mix.exs` | Elixir |
 | `.csproj` | C# |
 
-Count files per language by extension. The language with the most files (or LOC) is `primary`.
+Count files per language by extension. Files without an extension (common for scripts in `bin/` and similar) are identified by their shebang line. The language with the most files (or LOC) is `primary`.
+
+Determine the **target language/runtime version** where the project declares it (version pragmas, manifest fields, version files, CI config, Dockerfile base images). Record it in `techStack.runtime` (e.g. `"python 3.11"`). If it can't be determined, say so in `notes`.
+
+If the target runtime is **end-of-life or no longer supported** upstream, report it once as a `known-vulnerabilities` issue (typically `high`), attached to the file and line that declare the version. This is a finding about the platform, independent of how the code is written.
 
 Populate `techStack` in the report. Add a `notes` field with any interesting observations (monorepo structure, unusual layout, etc.).
 
@@ -77,6 +82,10 @@ And these file patterns:
 *.pyc, *.so, *.dylib, *.dll, *.exe, *.bin, *.lock
 ```
 
+These lists are a baseline. Also skip the dependency, vendored, and build-output directories of **every detected ecosystem**, even when they aren't listed above, and any build artifacts or generated files that ecosystem produces.
+
+Third-party code copied into the source tree (a vendored library, usually recognizable by a different author, license, or copyright header) is not the project's own code. Don't review it line by line; at most, report it once (e.g. as an outdated or unmaintained copy).
+
 Binary files (images, PDFs, archives) — skip content analysis but include in file count.
 
 ### Step 4: Analyze Each File
@@ -99,13 +108,21 @@ For every source file in the scan set:
    - **suggestion**: how to fix it
    - **references**: optional links (CVEs, best-practice guides)
 
-**Which dimensions to check per file** depends on the file type and project. Use judgment:
-- An API route handler → check `lack-of-authentication`, `input-validation-gaps`
-- A catch block → check `silent-error-handling`
-- A TypeScript file → check `type-safety-escapes`
+**Which dimensions to check per file** depends on the file's role and the project. Use judgment:
+- An entry point where untrusted input arrives (HTTP route or controller, CGI or CLI script, message consumer) → prioritize `lack-of-authentication`, `input-validation-gaps`
+- Error-handling code (catch/rescue/except blocks, checked return values) → check `silent-error-handling`, `default-return-masking`
+- Code that bypasses the language's type or strictness checks → check `type-safety-escapes`
+- Templates and views → check output escaping under `input-validation-gaps`
 - A test file → skip most security dimensions, check for coverage gaps
 
 Don't check every dimension on every file — it's wasteful. Check what's relevant.
+
+**Before reporting an issue, confirm it is real in this project:**
+- **Check whether something already handles it.** Project configuration, imports, framework defaults, or language settings often make an apparent problem safe — e.g. a database handle configured to raise on error, a module that turns unchecked I/O failures into exceptions, a framework that escapes template output by default, or a pragma/import that enables strict mode. Look for these before flagging.
+- **Judge against the target version — don't flag "not modern".** Only recommend language features available in the project's target version. If the version is unknown, assume an older one and don't recommend newer features. Code that is valid for its target version but written in an older style is not an issue.
+- **Do flag what the target version no longer supports.** Constructs that are deprecated, removed, or invalid in the target version are real findings, and so is an end-of-life runtime (Step 2).
+- **Respect the project's established idioms.** A pattern that is conventional in the language or framework isn't a finding just because it would be unusual elsewhere.
+- **Don't execute project code.** Read it. Some "check" commands (e.g. compiling or syntax-checking with the interpreter) run code at load time; avoid them on untrusted repositories.
 
 ### Step 5: Severity Guidelines
 
@@ -250,3 +267,4 @@ See `reference/incremental.md` for the full incremental strategy. Key points:
 - ❌ Don't write to any location outside `.codeview/`
 - ❌ Don't modify source files — this is read-only analysis
 - ❌ Don't block on running external tools you don't have — use your own code reading ability
+- ❌ Don't apply one language's conventions to another (e.g. flagging a missing `await` pattern in a language without promises)

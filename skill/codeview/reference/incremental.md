@@ -93,6 +93,16 @@ A file needs re-analysis if:
 A file is **deleted** if:
 - It's missing from the working tree AND not in `git ls-files`
 
+## Project-Wide Changes
+
+Some files affect findings in *other* files. If the changed set includes any of these, re-analyzing only the changed files leaves stale findings:
+
+- **Dependency manifests and lockfiles** → re-run `known-vulnerabilities` and `orphaned-dependencies` for the whole project.
+- **Runtime version declarations** (version files, manifest version fields, CI config, Dockerfile base images) → re-determine the target version (`SKILL.md` Step 2), re-check the end-of-life finding, and re-check version-dependent findings in other files.
+- **Shared configuration that changes what is safe** (database connection setup, framework or template-engine settings, error-handling or strictness settings, lint/type-checker config) → also re-analyze the files that use that configuration, since the "check whether something already handles it" rule (`SKILL.md` Step 4) may now give a different answer.
+
+If you can't tell which files depend on the changed configuration, run a full scan instead.
+
 ## First-Run Optimization
 
 For large codebases on first run, consider:
