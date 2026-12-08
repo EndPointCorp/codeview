@@ -59,6 +59,32 @@ and the detected tech stack matches.
 LLM output varies between runs, so compare several runs before concluding that
 a prompt change helped or hurt.
 
+## Results so far
+
+One scan per cell, December 2026, comparing the skill before the Perl
+reference was added (`main`) with the skill after it. Each scan was a fresh
+Claude Code agent that read only the skill and the fixture copy.
+
+| Fixture | Measure | Before | After |
+|---------|---------|--------|-------|
+| `legacy-cgi` | Planted issues found (right dimension) | 21/23 | 23/23 |
+| | Planted issues found at the right line, any dimension | 23/23 | 23/23 |
+| | Minor issues found | 6/9 | 9/9 |
+| | False positives | 0 | 0 |
+| | `techStack.runtime` | `Perl >= 5.016` | `perl 5.16` |
+| | Findings with `confidence` set | 0/32 | 38/38 (30 high, 8 medium) |
+| `modern-clean` | False positives | 0 | 0 |
+| | Other findings | 0 | 3: a real UTF-8 double-encoding bug (since fixed in the fixture) and two test-coverage gaps |
+
+Before the change, the skill already found nearly every planted bug and made
+no false positives on correct Perl idioms. The changes mainly improved how
+findings are classified (`language-pitfalls`, `deprecated-features`), surfaced
+smaller issues (an end-of-life Perl target, a relative `use lib`, a bareword
+two-argument `open`), and caught one subtle bug the old skill missed. One run
+per cell is a small sample: re-run before drawing firm conclusions, and add
+harder fixtures (large files, templates, dynamic dispatch) to find where the
+two versions really differ.
+
 ## Answer key format
 
 ```json

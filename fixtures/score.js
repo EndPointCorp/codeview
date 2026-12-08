@@ -57,9 +57,27 @@ function kindMatches(entry, issue) {
   return (dims && dims.includes(issue.dimension)) || (cats && cats.includes(issue.category))
 }
 
+/**
+ * Order candidates so the most specific one wins: closest starting line first
+ * (an issue that only spans the line through a wide range comes last), then
+ * the most severe. Without this, a broad multi-line finding listed earlier in
+ * the report would be credited instead of the precise one.
+ */
+function byCloseness(entry) {
+  const distance = i => {
+    if (entry.line === undefined) return 0
+    const d = Math.abs(i.line - entry.line)
+    return d <= (entry.tolerance ?? DEFAULT_TOLERANCE) ? d : 1000 + d
+  }
+  return (a, b) => distance(a) - distance(b) ||
+    (SEVERITY_RANK[b.severity] ?? -1) - (SEVERITY_RANK[a.severity] ?? -1)
+}
+
 /** For mustFind / niceToFind: best match is one with the right kind, else one at the right place. */
 function findMatch(entry, issues) {
-  const atPlace = issues.filter(i => normalizePath(i.file) === entry.file && lineMatches(entry, i, { allowRange: true }))
+  const atPlace = issues
+    .filter(i => normalizePath(i.file) === entry.file && lineMatches(entry, i, { allowRange: true }))
+    .sort(byCloseness(entry))
   const exact = atPlace.find(i => kindMatches(entry, i))
   if (exact) return { status: 'found', issue: exact }
   if (atPlace.length) return { status: 'located', issue: atPlace[0] }
