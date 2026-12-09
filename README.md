@@ -208,4 +208,4 @@ Early prototype. Scaffold complete, iterating on:
 
 ## License
 
-MIT
+MIT. See [LICENSE](LICENSE).
