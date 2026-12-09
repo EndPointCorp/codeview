@@ -5,6 +5,9 @@
   "bin": {
     "codeview": "./bin/codeview"
   },
+  "scripts": {
+    "test": "node --test test/report-markdown.test.js"
+  },
   "files": [
     "bin",
     "lib",

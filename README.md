@@ -180,8 +180,8 @@ codeview export --tasks                # issues as a "- [ ]" fix checklist
 
 The export has a summary (severity, category, top dimensions, worst folders) and every issue with its location, description, code snippet and suggestion. Low-severity issues are collapsed unless you pass `--expand-low`. The conversion is plain code, so it costs no tokens and gives the same output every time.
 
-- **Links:** when the report's commit exists in the project's git repo and `origin` is on GitHub, each `file:line` links to those lines at that commit. Pass `--no-links` to turn this off. Colleagues can only open the links once that commit is pushed.
-- **Secrets:** code snippets for `sensitive-data-exposure` findings are withheld, and common token formats (API keys, bearer tokens, private keys) are masked in all other snippets. `--no-redact` turns this off. Redaction can't catch every secret, so read the file before sharing it outside your team.
+- **Links:** when the report's commit exists in the project's git repo and `origin` is on GitHub, each `file:line` links to those lines at that commit. Pass `--no-links` to turn this off. Colleagues can only open the links once that commit is pushed. The scan reads your working tree, so if you had uncommitted changes when it ran, some links may point a few lines off.
+- **Secrets:** code snippets for `sensitive-data-exposure` findings are withheld, and any value quoted in such a snippet is also masked wherever it appears in the export (the analyzer sometimes repeats it in the description). Common secret formats (API keys and tokens, passwords in URLs and connection strings, private keys) are masked in every title, description, suggestion and snippet. `--no-redact` turns this off. Redaction can't catch every secret, so read the file before sharing it outside your team.
 
 ## Incremental Analysis
 

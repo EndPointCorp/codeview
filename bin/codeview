@@ -863,7 +863,8 @@ function cmdOpen() {
  * for a project that lives in a subfolder of its repo.
  */
 function detectLinkBase(projectRoot, commit) {
-  if (!projectRoot || !commit) return null
+  // The commit comes from report.json: check its shape before handing it to git.
+  if (!projectRoot || !/^[0-9a-f]{7,40}$/i.test(String(commit || ''))) return null
   const git = (...gitArgs) => execFileSync('git', ['-C', projectRoot, ...gitArgs], {
     encoding: 'utf-8',
     stdio: ['ignore', 'pipe', 'ignore'],
@@ -928,7 +929,7 @@ function cmdExport() {
   fs.renameSync(tmpFile, outPath)
   console.error(`Wrote ${outPath}`)
   if (hasFlag('--no-redact')) {
-    console.error('Warning: --no-redact keeps secrets found in code snippets. Check the file before sharing it.')
+    console.error('Warning: --no-redact keeps any secrets found in the report. Check the file before sharing it.')
   }
 }
 
@@ -953,7 +954,7 @@ function cmdHelp() {
       --tasks                List issues as a "- [ ]" fix checklist
       --expand-low           Don't collapse low-severity issues
       --no-links             Don't link file:line to GitHub
-      --no-redact            Keep secrets in code snippets (careful when sharing)
+      --no-redact            Don't mask secrets (careful when sharing)
       --project <path>, --report <path>, --demo   Choose the report, as for start
 
   Ports are auto-assigned in the range ${DEFAULT_PORT_START}-${DEFAULT_PORT_END}.
