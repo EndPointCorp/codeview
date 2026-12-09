@@ -2095,13 +2095,15 @@ function issueCard(issue) {
   const confidence = issue.confidence === 'medium' || issue.confidence === 'low'
     ? `<span class="issue-confidence" title="The analyzer's confidence that this finding is real">${issue.confidence} confidence</span>`
     : '';
+  // Whitelisted for the same reason: severity is used as a class name too.
+  const severity = ['critical', 'high', 'medium', 'low'].includes(issue.severity) ? issue.severity : '';
   const loc = issue.endLine && issue.endLine !== issue.line
     ? `${issue.file}:${issue.line}-${issue.endLine}`
     : `${issue.file}:${issue.line}`;
   return `
     <div class="issue">
       <div class="issue-header">
-        <span class="issue-sev ${issue.severity}">${issue.severity}</span>
+        <span class="issue-sev ${severity}">${severity || 'unknown'}</span>
         <span class="issue-title">${esc(issue.title)}</span>
         <span class="issue-dimension">${esc(issue.dimension)}</span>
         ${confidence}

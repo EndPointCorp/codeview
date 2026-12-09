@@ -24,7 +24,7 @@ const DEFAULT_TOLERANCE = 3
 
 function usage(msg) {
   if (msg) console.error(`error: ${msg}`)
-  console.error('usage: node fixtures/score.js <answer-key.expected.json> <report.json> [--min-recall 0.8] [--json]')
+  console.error('usage: node fixtures/score.js <answer-key.expected.json> <report.json> [--min-recall 0.8 | --min-recall=0.8] [--json]')
   process.exit(2)
 }
 
@@ -76,7 +76,7 @@ function byCloseness(entry) {
 /** For mustFind / niceToFind: best match is one with the right kind, else one at the right place. */
 function findMatch(entry, issues) {
   const atPlace = issues
-    .filter(i => normalizePath(i.file) === entry.file && lineMatches(entry, i, { allowRange: true }))
+    .filter(i => normalizePath(i.file) === normalizePath(entry.file) && lineMatches(entry, i, { allowRange: true }))
     .sort(byCloseness(entry))
   const exact = atPlace.find(i => kindMatches(entry, i))
   if (exact) return { status: 'found', issue: exact }
@@ -91,12 +91,25 @@ function hitsMustNotFlag(entry, issue) {
   return inPath && lineMatches(entry, issue, { allowRange: false }) && kindMatches(entry, issue)
 }
 
+/** Accepts `--min-recall 0.9` and `--min-recall=0.9`; the value must be in [0, 1]. */
+function parseMinRecall(args) {
+  let raw
+  for (const [i, a] of args.entries()) {
+    if (a === '--min-recall') raw = args[i + 1] ?? ''
+    else if (a.startsWith('--min-recall=')) raw = a.slice('--min-recall='.length)
+  }
+  if (raw === undefined) return 0.8
+  const n = Number(raw)
+  if (raw.trim() === '' || raw.startsWith('--') || !Number.isFinite(n) || n < 0 || n > 1) {
+    usage(`--min-recall needs a number from 0 to 1 (got ${JSON.stringify(raw)})`)
+  }
+  return n
+}
+
 function main() {
   const args = process.argv.slice(2)
   const json = args.includes('--json')
-  const recallIdx = args.indexOf('--min-recall')
-  const minRecall = recallIdx >= 0 ? Number(args[recallIdx + 1]) : 0.8
-  if (Number.isNaN(minRecall)) usage('--min-recall needs a number')
+  const minRecall = parseMinRecall(args)
   const positional = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--min-recall')
   if (positional.length !== 2) usage()
 
@@ -118,14 +131,15 @@ function main() {
   // Issues that matched nothing in the key: review by hand, or fail if too severe.
   // Every issue at a planted location counts as accounted for, including
   // duplicates and ones filed under a different dimension.
+  // Tracked by object, not id: ids may be missing or repeated in a report.
   const accounted = new Set()
   for (const entry of [...(key.mustFind || []), ...(key.niceToFind || [])]) {
     for (const i of issues) {
-      if (normalizePath(i.file) === entry.file && lineMatches(entry, i, { allowRange: true })) accounted.add(i.id)
+      if (normalizePath(i.file) === normalizePath(entry.file) && lineMatches(entry, i, { allowRange: true })) accounted.add(i)
     }
   }
-  for (const fp of falsePositives) accounted.add(fp.issue.id)
-  const other = issues.filter(i => !accounted.has(i.id))
+  for (const fp of falsePositives) accounted.add(fp.issue)
+  const other = issues.filter(i => !accounted.has(i))
   const maxOther = key.maxSeverityOfOtherFindings
   const tooSevere = maxOther
     ? other.filter(i => SEVERITY_RANK[i.severity] > SEVERITY_RANK[maxOther])
@@ -141,7 +155,7 @@ function main() {
   const ts = report.techStack || {}
   const techChecks = []
   if (key.techStack?.primary) {
-    techChecks.push({ check: `primary is ${key.techStack.primary}`, ok: ts.primary === key.techStack.primary, actual: ts.primary })
+    techChecks.push({ check: `primary is ${key.techStack.primary}`, ok: String(ts.primary ?? '').toLowerCase() === key.techStack.primary.toLowerCase(), actual: ts.primary })
   }
   for (const fw of key.techStack?.frameworks || []) {
     const ok = (ts.frameworks || []).some(f => String(f).toLowerCase().includes(fw.toLowerCase()))
@@ -164,7 +178,8 @@ function main() {
       tooSevere: tooSevere.map(i => i.id),
       techStack: techChecks,
     }, null, 2))
-    process.exit(pass ? 0 : 1)
+    process.exitCode = pass ? 0 : 1
+    return
   }
 
   const pct = n => `${Math.round(n * 100)}%`
@@ -193,18 +208,19 @@ function main() {
   }
   out.push(`False positives on known-correct code: ${falsePositives.length}`)
   for (const fp of falsePositives) {
-    out.push(`  FP   ${fp.issue.id} ${fp.issue.file}:${fp.issue.line} ${fp.issue.dimension}: ${fp.issue.title}`)
+    out.push(`  FP   ${fp.issue.id ?? '(no id)'} ${fp.issue.file}:${fp.issue.line} ${fp.issue.dimension}: ${fp.issue.title}`)
     out.push(`       why it's wrong: ${fp.entry.why}`)
   }
   out.push('')
   out.push(`Other findings (review by hand): ${other.length}${maxOther ? `, ${tooSevere.length} above ${maxOther}` : ''}`)
   for (const i of other) {
-    out.push(`  ${tooSevere.includes(i) ? 'HIGH' : '    '} ${i.id} ${i.file}:${i.line} [${i.severity}] ${i.dimension}: ${i.title}`)
+    out.push(`  ${tooSevere.includes(i) ? 'HIGH' : '    '} ${i.id ?? '(no id)'} ${i.file}:${i.line} [${i.severity}] ${i.dimension}: ${i.title}`)
   }
   out.push('')
   out.push(pass ? 'RESULT: pass' : 'RESULT: FAIL')
   console.log(out.join('\n'))
-  process.exit(pass ? 0 : 1)
+  // exitCode, not exit(): exit() can cut off output piped to another program
+  process.exitCode = pass ? 0 : 1
 }
 
 main()

@@ -33,6 +33,7 @@ was planted.
    so the scan sees a standalone project:
 
    ```bash
+   rm -rf /tmp/cv-legacy-cgi
    cp -r fixtures/perl/legacy-cgi /tmp/cv-legacy-cgi
    ```
 

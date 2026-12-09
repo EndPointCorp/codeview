@@ -125,7 +125,7 @@ Don't check every dimension on every file — it's wasteful. Check what's releva
 - **Respect the project's established idioms.** A pattern that is conventional in the language or framework isn't a finding just because it would be unusual elsewhere.
 - **Don't execute project code.** Read it. Some "check" commands (e.g. compiling or syntax-checking with the interpreter) run code at load time; avoid them on untrusted repositories. For example, `perl -c` executes every `BEGIN` block and `use` statement.
 
-**Confidence.** Set `confidence` when a finding isn't clearly `high`. Use `medium` when it depends on code or configuration elsewhere that you checked, and `low` when dynamic features (reflection, calls by computed name, plugins, templates) could make it wrong. Most `dead-code` and `orphaned-dependencies` findings in dynamic languages are `medium` or `low`. Report a plausible but uncertain finding with `low` confidence rather than dropping it or overstating it; drop findings you don't actually believe.
+**Confidence.** Set `confidence` when a finding isn't clearly `high`. Use `medium` when it depends on code or configuration elsewhere that you couldn't fully verify. Use `low` for findings you believe but can't fully prove, for example dead code that a dynamic call (reflection, calls by computed name, plugins, templates) might still reach. Most `dead-code` and `orphaned-dependencies` findings in dynamic languages are `medium` or `low`. Still drop what you don't believe: `confidence` qualifies real findings, it doesn't make room for doubtful ones.
 
 ### Step 5: Severity Guidelines
 
@@ -263,7 +263,7 @@ See `reference/incremental.md` for the full incremental strategy. Key points:
 
 ## What You Should NOT Do
 
-- ❌ Don't report issues you're not confident about — false positives erode trust
+- ❌ Don't report issues you don't believe are real — false positives erode trust. A real finding you can't fully prove gets `confidence: "low"`, not a higher severity
 - ❌ Don't invent issues just to have findings
 - ❌ Don't report style preferences unless the project has enforced style rules
 - ❌ Don't analyze `node_modules`, `dist`, or other dependency/build output
