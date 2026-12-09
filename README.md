@@ -161,10 +161,27 @@ codeview list         # show all running instances with PID, port, project
 codeview stop         # stop the instance for the current project
 codeview stop --all   # stop every running instance
 codeview open         # open browser to an already-running instance
+codeview export       # write the report as Markdown (.codeview/report.md)
 codeview help         # show all commands
 ```
 
 Running `codeview` twice in the same project won't spawn a duplicate — it detects the existing instance and just opens the browser. The first available port in `4100-4199` is used; pass `--port <n>` to override.
+
+### Sharing a Report as Markdown
+
+To share a report with colleagues or a remote agent, export it as Markdown:
+
+```bash
+codeview export                        # writes .codeview/report.md
+codeview export --out review.md        # or another file; "-" prints to stdout
+codeview export --min-severity high    # only critical and high issues
+codeview export --tasks                # issues as a "- [ ]" fix checklist
+```
+
+The export has a summary (severity, category, top dimensions, worst folders) and every issue with its location, description, code snippet and suggestion. Low-severity issues are collapsed unless you pass `--expand-low`. The conversion is plain code, so it costs no tokens and gives the same output every time.
+
+- **Links:** when the report's commit exists in the project's git repo and `origin` is on GitHub, each `file:line` links to those lines at that commit. Pass `--no-links` to turn this off. Colleagues can only open the links once that commit is pushed.
+- **Secrets:** code snippets for `sensitive-data-exposure` findings are withheld, and common token formats (API keys, bearer tokens, private keys) are masked in all other snippets. `--no-redact` turns this off. Redaction can't catch every secret, so read the file before sharing it outside your team.
 
 ## Incremental Analysis
 
