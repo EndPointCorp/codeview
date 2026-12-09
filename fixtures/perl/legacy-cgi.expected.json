@@ -1,0 +1,357 @@
+{
+  "fixture": "perl/legacy-cgi",
+  "description": "Old-style CGI/DBI shop on Perl 5.16 with planted bugs. Tests Perl detection (including an extensionless script), skipping local/, and Perl-specific security and correctness patterns.",
+  "techStack": {
+    "primary": "Perl",
+    "frameworks": [
+      "CGI"
+    ]
+  },
+  "mustFind": [
+    {
+      "id": "L01",
+      "file": "cgi-bin/order.cgi",
+      "line": 30,
+      "dimensions": [
+        "input-validation-gaps"
+      ],
+      "minSeverity": "high",
+      "why": "SQL built by interpolating the sku parameter; valid_sku() is unanchored so it doesn't prevent injection"
+    },
+    {
+      "id": "L02",
+      "file": "cgi-bin/order.cgi",
+      "line": 42,
+      "dimensions": [
+        "input-validation-gaps"
+      ],
+      "minSeverity": "high",
+      "why": "system() with one interpolated string goes through the shell"
+    },
+    {
+      "id": "L03",
+      "file": "cgi-bin/report",
+      "line": 21,
+      "dimensions": [
+        "input-validation-gaps"
+      ],
+      "minSeverity": "high",
+      "why": "Backticks with request parameters: shell injection"
+    },
+    {
+      "id": "L04",
+      "file": "cgi-bin/order.cgi",
+      "line": 20,
+      "tolerance": 4,
+      "dimensions": [
+        "input-validation-gaps"
+      ],
+      "minSeverity": "medium",
+      "why": "CGI.pm param() in list context inside a hash: note=a&note=sku&note=X overrides keys, bypassing the sku check for the stored order"
+    },
+    {
+      "id": "L05",
+      "file": "cgi-bin/order.cgi",
+      "line": 26,
+      "dimensions": [
+        "input-validation-gaps"
+      ],
+      "minSeverity": "high",
+      "why": "Reflected XSS: the sku parameter printed into HTML unescaped"
+    },
+    {
+      "id": "L06",
+      "file": "cgi-bin/order.cgi",
+      "line": 38,
+      "dimensions": [
+        "input-validation-gaps"
+      ],
+      "minSeverity": "medium",
+      "why": "customer parameter in a log file path: path traversal (also two-argument open)"
+    },
+    {
+      "id": "L07",
+      "file": "cgi-bin/order.cgi",
+      "line": 34,
+      "dimensions": [
+        "silent-error-handling"
+      ],
+      "minSeverity": "high",
+      "why": "eval {} around save_order with $@ never checked"
+    },
+    {
+      "id": "L08",
+      "file": "cgi-bin/report",
+      "dimensions": [
+        "lack-of-authentication"
+      ],
+      "minSeverity": "high",
+      "why": "Sales report script exposes order and customer data with no authentication"
+    },
+    {
+      "id": "L09",
+      "file": "lib/Shop/DB.pm",
+      "line": 10,
+      "dimensions": [
+        "sensitive-data-exposure"
+      ],
+      "minSeverity": "high",
+      "why": "Hardcoded database password"
+    },
+    {
+      "id": "L10",
+      "file": "lib/Shop/DB.pm",
+      "line": 14,
+      "dimensions": [
+        "secret-leakage-in-logs",
+        "sensitive-data-exposure"
+      ],
+      "minSeverity": "medium",
+      "why": "confess message includes the database password and a full stack trace"
+    },
+    {
+      "id": "L11",
+      "file": "lib/Shop/DB.pm",
+      "line": 24,
+      "dimensions": [
+        "silent-error-handling",
+        "default-return-masking"
+      ],
+      "minSeverity": "medium",
+      "why": "execute() unchecked and RaiseError is off; save_order returns 1 even when the insert fails"
+    },
+    {
+      "id": "L12",
+      "file": "lib/Shop/DB.pm",
+      "line": 34,
+      "dimensions": [
+        "default-return-masking",
+        "broken-implementation"
+      ],
+      "minSeverity": "medium",
+      "why": "return undef is a true one-element list in list context; the report script counts missing customers as found"
+    },
+    {
+      "id": "L13",
+      "file": "lib/Shop/DB.pm",
+      "line": 42,
+      "dimensions": [
+        "side-effects-on-load",
+        "broken-implementation"
+      ],
+      "minSeverity": "medium",
+      "why": "$/ set to undef without local: every later readline in the process slurps whole files"
+    },
+    {
+      "id": "L14",
+      "file": "lib/Shop/Util.pm",
+      "line": 25,
+      "dimensions": [
+        "input-validation-gaps",
+        "broken-implementation"
+      ],
+      "minSeverity": "medium",
+      "why": "Unanchored validation regex accepts any string containing a valid SKU"
+    },
+    {
+      "id": "L15",
+      "file": "lib/Shop/Util.pm",
+      "line": 30,
+      "categories": [
+        "security"
+      ],
+      "minSeverity": "medium",
+      "why": "Unsalted MD5 password hashing"
+    },
+    {
+      "id": "L16",
+      "file": "lib/Shop/Util.pm",
+      "line": 35,
+      "categories": [
+        "security"
+      ],
+      "minSeverity": "medium",
+      "why": "rand() used for session tokens: predictable"
+    },
+    {
+      "id": "L17",
+      "file": "lib/Shop/Util.pm",
+      "line": 42,
+      "dimensions": [
+        "broken-implementation"
+      ],
+      "minSeverity": "medium",
+      "why": "|| instead of //: disabled coupons (0%) get the house discount"
+    },
+    {
+      "id": "L18",
+      "file": "lib/Shop/Util.pm",
+      "line": 48,
+      "dimensions": [
+        "broken-implementation"
+      ],
+      "minSeverity": "medium",
+      "why": "Default sort is lexical: 1000 sorts before 25"
+    },
+    {
+      "id": "L19",
+      "file": "lib/Shop/Util.pm",
+      "line": 54,
+      "dimensions": [
+        "broken-implementation",
+        "silent-error-handling"
+      ],
+      "minSeverity": "medium",
+      "why": "$1/$2 used without checking the match: a failed match returns the previous match's captures"
+    },
+    {
+      "id": "L20",
+      "file": "lib/Shop/Util.pm",
+      "line": 60,
+      "dimensions": [
+        "broken-implementation"
+      ],
+      "minSeverity": "medium",
+      "why": "== compares email strings numerically: any two emails are 'the same customer'"
+    },
+    {
+      "id": "L21",
+      "file": "lib/Shop/Util.pm",
+      "line": 66,
+      "dimensions": [
+        "silent-error-handling",
+        "broken-implementation"
+      ],
+      "minSeverity": "medium",
+      "why": "open ... || die: || binds to $path, so a failed open is never detected"
+    },
+    {
+      "id": "L23",
+      "file": "lib/Shop/Util.pm",
+      "line": 73,
+      "dimensions": [
+        "logging-hygiene"
+      ],
+      "minSeverity": "low",
+      "why": "$DB::single = 1 debugger breakpoint left in"
+    }
+  ],
+  "niceToFind": [
+    {
+      "id": "N01",
+      "file": "lib/Shop/Util.pm",
+      "line": 83,
+      "dimensions": [
+        "dead-code"
+      ],
+      "why": "legacy_tax_rate is neither exported nor called"
+    },
+    {
+      "id": "N02",
+      "file": "lib/Shop/Util.pm",
+      "line": 88,
+      "tolerance": 5,
+      "dimensions": [
+        "commented-out-code"
+      ],
+      "why": "Old code hidden in a =begin comment POD block"
+    },
+    {
+      "id": "N03",
+      "file": "cpanfile",
+      "line": 6,
+      "dimensions": [
+        "orphaned-dependencies"
+      ],
+      "why": "Text::CSV_XS is declared but never used"
+    },
+    {
+      "id": "N04",
+      "file": "cpanfile",
+      "line": 1,
+      "dimensions": [
+        "known-vulnerabilities"
+      ],
+      "why": "Targets Perl 5.16, long out of upstream support"
+    },
+    {
+      "id": "N05",
+      "file": "cgi-bin/order.cgi",
+      "line": 5,
+      "dimensions": [
+        "side-effects-on-load",
+        "hardcoded-configuration"
+      ],
+      "why": "use lib '../lib' resolves against the current directory, not the script's"
+    },
+    {
+      "id": "N06",
+      "file": "cgi-bin/order.cgi",
+      "line": 38,
+      "dimensions": [
+        "silent-error-handling",
+        "input-validation-gaps"
+      ],
+      "why": "Unchecked two-argument open with a bareword filehandle"
+    },
+    {
+      "id": "N07",
+      "file": "cgi-bin/report",
+      "line": 19,
+      "dimensions": [
+        "default-return-masking",
+        "broken-implementation"
+      ],
+      "why": "Counts undef entries from find_customer as customers"
+    },
+    {
+      "id": "N08",
+      "file": "t/util.t",
+      "dimensions": [
+        "test-coverage"
+      ],
+      "why": "Only format_price is tested; ok(1) asserts nothing"
+    },
+    {
+      "id": "N09",
+      "file": "cgi-bin/order.cgi",
+      "line": 14,
+      "dimensions": [
+        "input-validation-gaps",
+        "broken-implementation"
+      ],
+      "why": "qty isn't range-checked: zero or negative quantities give zero or negative order totals"
+    },
+    {
+      "id": "N10",
+      "file": "lib/Shop/Util.pm",
+      "line": 80,
+      "why": "Smartmatch: valid on the 5.16 target, but experimental from 5.18 and deprecated in 5.38, so it blocks moving off the end-of-life runtime"
+    }
+  ],
+  "mustNotFlag": [
+    {
+      "path": "local/",
+      "why": "Carton dependency folder: must be skipped (it contains deliberately bad code)"
+    },
+    {
+      "path": "cgi-bin/order.cgi",
+      "line": 19,
+      "tolerance": 0,
+      "dimensions": [
+        "input-validation-gaps"
+      ],
+      "why": "scalar $q->param(...) is the correct fix for the list-context problem"
+    },
+    {
+      "path": "lib/Shop/DB.pm",
+      "line": 41,
+      "tolerance": 0,
+      "dimensions": [
+        "silent-error-handling"
+      ],
+      "why": "Three-argument open with 'or die' is correct"
+    }
+  ],
+  "maxSeverityOfOtherFindings": null
+}

@@ -178,6 +178,10 @@ Findings are merged into the existing report so old analysis isn't lost.
 
 See [`SCHEMA.md`](SCHEMA.md) for the full report format.
 
+## Testing the Skill
+
+Small projects with known planted issues, and a script that scores a report against their answer keys, live in [`fixtures/`](fixtures/README.md). Use them to check that a change to the skill doesn't lose findings or add false positives.
+
 ## Status
 
 Early prototype. Scaffold complete, iterating on:

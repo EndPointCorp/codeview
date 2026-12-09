@@ -363,6 +363,17 @@
     font-size: 9px;
     flex-shrink: 0;
   }
+  /* Shown only for medium/low confidence; high (or absent) is the default */
+  .issue-confidence {
+    display: inline-block;
+    padding: 1px 6px;
+    border: 1px dashed var(--text-dim);
+    color: var(--text-dim);
+    border-radius: 3px;
+    font-family: var(--mono);
+    font-size: 9px;
+    flex-shrink: 0;
+  }
   .issue-body {
     padding: 12px 16px;
   }
@@ -2079,15 +2090,23 @@ function issueCard(issue) {
   const suggestion = issue.suggestion
     ? `<div class="issue-suggestion"><strong>Suggestion</strong>${esc(issue.suggestion)}</div>`
     : '';
+  // Only flag findings the analyzer is unsure about; whitelist the values
+  // because report.json is untrusted input.
+  const confidence = issue.confidence === 'medium' || issue.confidence === 'low'
+    ? `<span class="issue-confidence" title="The analyzer's confidence that this finding is real">${issue.confidence} confidence</span>`
+    : '';
+  // Whitelisted for the same reason: severity is used as a class name too.
+  const severity = ['critical', 'high', 'medium', 'low'].includes(issue.severity) ? issue.severity : '';
   const loc = issue.endLine && issue.endLine !== issue.line
     ? `${issue.file}:${issue.line}-${issue.endLine}`
     : `${issue.file}:${issue.line}`;
   return `
     <div class="issue">
       <div class="issue-header">
-        <span class="issue-sev ${issue.severity}">${issue.severity}</span>
+        <span class="issue-sev ${severity}">${severity || 'unknown'}</span>
         <span class="issue-title">${esc(issue.title)}</span>
         <span class="issue-dimension">${esc(issue.dimension)}</span>
+        ${confidence}
         <span class="issue-location">${esc(loc)}</span>
       </div>
       <div class="issue-body">

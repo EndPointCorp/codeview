@@ -92,7 +92,8 @@
         "description": { "type": "string" },
         "codeSnippet": { "type": "string" },
         "suggestion": { "type": "string" },
-        "references": { "type": "array", "items": { "type": "string" } }
+        "references": { "type": "array", "items": { "type": "string" } },
+        "confidence": { "type": "string", "enum": ["high", "medium", "low"] }
       }
     }
   }

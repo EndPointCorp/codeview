@@ -1,0 +1,16 @@
+#!/usr/bin/env perl
+use v5.36;
+
+use FindBin qw($Bin);
+use lib "$Bin/../lib";
+use Notes::Store;
+use Notes::Export;
+
+my ($user_id, $dir) = @ARGV;
+die "usage: $0 USER_ID DIR\n"
+    unless defined $dir && defined $user_id && $user_id =~ /\A\d+\z/;
+
+my $dsn   = $ENV{NOTES_DSN} // die "NOTES_DSN is not set\n";
+my $store = Notes::Store->new(dsn => $dsn);
+
+say Notes::Export::export_notes($store->notes_for($user_id), $dir);

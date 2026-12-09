@@ -106,7 +106,8 @@ For every source file in the scan set:
    - **description**: full explanation (why it matters)
    - **codeSnippet**: 3-10 line excerpt showing the issue
    - **suggestion**: how to fix it
-   - **references**: optional links (CVEs, best-practice guides)
+   - **references**: optional links (CVEs, best-practice guides) or rule IDs (e.g. a linter rule name)
+   - **confidence**: optional, `high` / `medium` / `low`: how sure you are the finding is real (see below)
 
 **Which dimensions to check per file** depends on the file's role and the project. Use judgment:
 - An entry point where untrusted input arrives (HTTP route or controller, CGI or CLI script, message consumer) → prioritize `lack-of-authentication`, `input-validation-gaps`
@@ -122,7 +123,9 @@ Don't check every dimension on every file — it's wasteful. Check what's releva
 - **Judge against the target version — don't flag "not modern".** Only recommend language features available in the project's target version. If the version is unknown, assume an older one and don't recommend newer features. Code that is valid for its target version but written in an older style is not an issue.
 - **Do flag what the target version no longer supports.** Constructs that are deprecated, removed, or invalid in the target version are real findings, and so is an end-of-life runtime (Step 2).
 - **Respect the project's established idioms.** A pattern that is conventional in the language or framework isn't a finding just because it would be unusual elsewhere.
-- **Don't execute project code.** Read it. Some "check" commands (e.g. compiling or syntax-checking with the interpreter) run code at load time; avoid them on untrusted repositories.
+- **Don't execute project code.** Read it. Some "check" commands (e.g. compiling or syntax-checking with the interpreter) run code at load time; avoid them on untrusted repositories. For example, `perl -c` executes every `BEGIN` block and `use` statement.
+
+**Confidence.** Set `confidence` when a finding isn't clearly `high`. Use `medium` when it depends on code or configuration elsewhere that you couldn't fully verify. Use `low` for findings you believe but can't fully prove, for example dead code that a dynamic call (reflection, calls by computed name, plugins, templates) might still reach. Most `dead-code` and `orphaned-dependencies` findings in dynamic languages are `medium` or `low`. Still drop what you don't believe: `confidence` qualifies real findings, it doesn't make room for doubtful ones.
 
 ### Step 5: Severity Guidelines
 
@@ -260,7 +263,7 @@ See `reference/incremental.md` for the full incremental strategy. Key points:
 
 ## What You Should NOT Do
 
-- ❌ Don't report issues you're not confident about — false positives erode trust
+- ❌ Don't report issues you don't believe are real — false positives erode trust. A real finding you can't fully prove gets `confidence: "low"`, not a higher severity
 - ❌ Don't invent issues just to have findings
 - ❌ Don't report style preferences unless the project has enforced style rules
 - ❌ Don't analyze `node_modules`, `dist`, or other dependency/build output

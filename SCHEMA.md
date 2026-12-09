@@ -166,7 +166,8 @@ Flat array of all findings. Each issue has a stable ID so the tree can reference
   "description": "The catch block at line 42 silently ignores errors thrown by fetchUser(). If the fetch fails, the function returns as if nothing happened, making the bug invisible.",
   "codeSnippet": "try {\n  const user = await fetchUser(id)\n  return user\n} catch {}",
   "suggestion": "Log the error with context and rethrow, or return a Result type that the caller can handle explicitly.",
-  "references": ["https://github.com/goldbergyoni/nodebestpractices#-21-treat-errors"]
+  "references": ["https://github.com/goldbergyoni/nodebestpractices#-21-treat-errors"],
+  "confidence": "high"
 }
 ```
 
@@ -183,7 +184,8 @@ Flat array of all findings. Each issue has a stable ID so the tree can reference
 | `description` | string | Full explanation of the issue and why it matters. |
 | `codeSnippet` | string? | Relevant code excerpt. |
 | `suggestion` | string? | How to fix it. |
-| `references` | string[]? | External docs, CVE IDs, best-practice links. |
+| `references` | string[]? | External docs, CVE IDs, best-practice links, or rule IDs such as a linter rule name. |
+| `confidence` | `"high"` \| `"medium"` \| `"low"`? | How sure the analyzer is that the finding is real. Omitted means `high`. `low` is typical for dead-code findings in dynamic languages. Does not affect score or status. |
 
 ## Status Rules
 

@@ -1,0 +1,26 @@
+#!/usr/bin/env perl
+use strict;
+use warnings;
+
+use FindBin qw($Bin);
+use lib "$Bin/../lib";
+use CGI;
+use Shop::DB;
+
+my $q    = CGI->new;
+my $dbh  = Shop::DB::connect_db();
+my $from = $q->param('from');
+my $to   = $q->param('to');
+
+my $sql  = Shop::DB::load_sql_file("$Bin/../sql/sales_report.sql");
+my $rows = $dbh->selectall_arrayref($sql, { Slice => {} }, $from, $to);
+
+my @emails    = map { $_->{email} } @$rows;
+my @customers = map { Shop::DB::find_customer($dbh, $_) } @emails;
+
+my $csv = `/usr/local/bin/make-csv --from=$from --to=$to`;
+
+print $q->header('text/plain');
+print "Orders: ", scalar(@$rows), "\n";
+print "Customers: ", scalar(@customers), "\n\n";
+print $csv;

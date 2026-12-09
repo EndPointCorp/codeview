@@ -1,0 +1,141 @@
+{
+  "fixture": "perl/modern-clean",
+  "description": "Small Mojolicious app on Perl 5.36 written with correct idioms that look suspicious to a non-Perl reviewer. Measures false positives: none of the listed lines is a real problem.",
+  "techStack": {
+    "primary": "Perl",
+    "frameworks": [
+      "Mojolicious"
+    ]
+  },
+  "mustFind": [],
+  "niceToFind": [],
+  "mustNotFlag": [
+    {
+      "path": "",
+      "dimensions": [
+        "type-safety-escapes"
+      ],
+      "why": "use v5.36 enables strict and warnings; the only no strict 'refs' is a scoped accessor generator"
+    },
+    {
+      "path": "notes.pl",
+      "line": 28,
+      "tolerance": 0,
+      "dimensions": [
+        "default-return-masking"
+      ],
+      "why": "return undef in a Mojolicious under callback, which is called in scalar context (documented idiom)"
+    },
+    {
+      "path": "notes.pl",
+      "line": 18,
+      "tolerance": 0,
+      "dimensions": [
+        "input-validation-gaps"
+      ],
+      "why": "Mojolicious $c->param always returns one value; the CGI.pm list-context problem doesn't apply"
+    },
+    {
+      "path": "notes.pl",
+      "line": 35,
+      "tolerance": 0,
+      "dimensions": [
+        "input-validation-gaps"
+      ],
+      "why": "User input is interpolated inside \\Q...\\E"
+    },
+    {
+      "path": "notes.pl",
+      "line": 61,
+      "tolerance": 8,
+      "dimensions": [
+        "input-validation-gaps"
+      ],
+      "why": "<%= %> escapes HTML in Mojolicious templates"
+    },
+    {
+      "path": "lib/Notes/Store.pm",
+      "line": 59,
+      "tolerance": 0,
+      "dimensions": [
+        "silent-error-handling"
+      ],
+      "why": "RaiseError => 1 is set in connect, so execute() throws on failure"
+    },
+    {
+      "path": "lib/Notes/Store.pm",
+      "line": 74,
+      "tolerance": 0,
+      "dimensions": [
+        "silent-error-handling"
+      ],
+      "why": "eval { $dbh->rollback } inside a handler that rethrows the original error (DBI-documented idiom)"
+    },
+    {
+      "path": "lib/Notes/Store.pm",
+      "line": 28,
+      "tolerance": 0,
+      "dimensions": [
+        "default-return-masking"
+      ],
+      "why": "Bare return; is the correct way to return nothing"
+    },
+    {
+      "path": "lib/Notes/Store.pm",
+      "line": 34,
+      "tolerance": 1,
+      "dimensions": [
+        "default-return-masking"
+      ],
+      "why": "Bare return;"
+    },
+    {
+      "path": "lib/Notes/Store.pm",
+      "line": 29,
+      "tolerance": 0,
+      "dimensions": [
+        "input-validation-gaps"
+      ],
+      "why": "Single-quoted heredoc with placeholders: no interpolation"
+    },
+    {
+      "path": "lib/Notes/Store.pm",
+      "line": 40,
+      "tolerance": 0,
+      "dimensions": [
+        "input-validation-gaps"
+      ],
+      "why": "Single-quoted heredoc with placeholders: no interpolation"
+    },
+    {
+      "path": "lib/Notes/Export.pm",
+      "line": 9,
+      "tolerance": 0,
+      "dimensions": [
+        "silent-error-handling",
+        "side-effects-on-load"
+      ],
+      "why": "eval { require ... } to detect an optional dependency"
+    },
+    {
+      "path": "lib/Notes/Export.pm",
+      "line": 17,
+      "tolerance": 0,
+      "dimensions": [
+        "input-validation-gaps",
+        "silent-error-handling"
+      ],
+      "why": "List-form system bypasses the shell, and autodie :all checks its exit status"
+    },
+    {
+      "path": "script/export-notes",
+      "line": 16,
+      "tolerance": 0,
+      "dimensions": [
+        "logging-hygiene"
+      ],
+      "why": "say in a command-line script is its output, not debug logging"
+    }
+  ],
+  "maxSeverityOfOtherFindings": "medium"
+}
