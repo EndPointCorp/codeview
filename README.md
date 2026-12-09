@@ -161,6 +161,7 @@ codeview list         # show all running instances with PID, port, project
 codeview stop         # stop the instance for the current project
 codeview stop --all   # stop every running instance
 codeview open         # open browser to an already-running instance
+codeview export       # write the report as Markdown (.codeview/report.md)
 codeview help         # show all commands
 ```
 
