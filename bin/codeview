@@ -14,6 +14,9 @@
  *   codeview stop --all              # stop every running instance
  *   codeview open                    # open browser for an already-running instance
  *
+ *   codeview export                  # write .codeview/report.md for sharing
+ *   codeview export --out <file|->   # write elsewhere, or "-" for stdout
+ *
  * Report resolution order:
  *   1. --report <path>               explicit file
  *   2. --demo                        bundled sample
@@ -34,7 +37,8 @@ const http = require('node:http')
 const fs = require('node:fs')
 const path = require('node:path')
 const os = require('node:os')
-const { execSync } = require('node:child_process')
+const { execSync, execFileSync } = require('node:child_process')
+const { reportToMarkdown, githubLinkBase, SEVERITIES } = require('../lib/report-markdown')
 
 // ============================================================
 // Config
@@ -848,6 +852,86 @@ function cmdOpen() {
   openInBrowser(url)
 }
 
+// ============================================================
+// Export: report.json → Markdown
+// ============================================================
+
+/**
+ * GitHub blob URL base for the report's commit, or null if not derivable.
+ * Only links when the commit exists in the project's repo (so a report copied
+ * from elsewhere, or the demo report, never gets wrong links), and accounts
+ * for a project that lives in a subfolder of its repo.
+ */
+function detectLinkBase(projectRoot, commit) {
+  if (!projectRoot || !commit) return null
+  const git = (...gitArgs) => execFileSync('git', ['-C', projectRoot, ...gitArgs], {
+    encoding: 'utf-8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+  }).trim()
+  try {
+    git('cat-file', '-e', `${commit}^{commit}`)
+    const base = githubLinkBase(git('remote', 'get-url', 'origin'), commit)
+    if (!base) return null
+    const prefix = git('rev-parse', '--show-prefix').replace(/\/$/, '')
+    return prefix ? `${base}/${prefix.split('/').map(encodeURIComponent).join('/')}` : base
+  } catch {
+    return null // not a git repo, unknown commit, or no origin remote
+  }
+}
+
+function cmdExport() {
+  const explicitProject = getArg('--project')
+  const explicitReport = getArg('--report')
+  const demo = hasFlag('--demo')
+  const out = getArg('--out')
+  const minSeverity = getArg('--min-severity', 'low')
+
+  if (!SEVERITIES.includes(minSeverity)) {
+    console.error(`--min-severity must be one of: ${SEVERITIES.join(', ')}`)
+    process.exit(1)
+  }
+
+  const resolution = resolveReport({ explicitReport, explicitProject, demo })
+  if (resolution.error) {
+    console.error(resolution.error)
+    process.exit(1)
+  }
+
+  let report
+  try {
+    report = JSON.parse(fs.readFileSync(resolution.reportPath, 'utf-8'))
+  } catch (err) {
+    console.error(`Could not read ${resolution.reportPath}: ${err.message}`)
+    process.exit(1)
+  }
+
+  const linkBase = hasFlag('--no-links') || demo ? null : detectLinkBase(resolution.projectRoot, report.lastCommit)
+  const markdown = reportToMarkdown(report, {
+    minSeverity,
+    redact: !hasFlag('--no-redact'),
+    tasks: hasFlag('--tasks'),
+    expandLow: hasFlag('--expand-low'),
+    linkBase,
+  })
+
+  // Default: next to report.json. The bundled demo report lives inside the
+  // app folder, so print it instead of writing there.
+  const target = out || (demo ? '-' : path.join(path.dirname(resolution.reportPath), 'report.md'))
+  if (target === '-') {
+    process.stdout.write(markdown)
+    return
+  }
+
+  const outPath = path.resolve(expandHome(target))
+  const tmpFile = outPath + '.tmp.' + process.pid
+  fs.writeFileSync(tmpFile, markdown)
+  fs.renameSync(tmpFile, outPath)
+  console.error(`Wrote ${outPath}`)
+  if (hasFlag('--no-redact')) {
+    console.error('Warning: --no-redact keeps secrets found in code snippets. Check the file before sharing it.')
+  }
+}
+
 function cmdHelp() {
   console.log(`
   CodeView — code health dashboard
@@ -862,6 +946,15 @@ function cmdHelp() {
     codeview stop --all      Stop every running instance
     codeview open            Open the browser to an already-running instance
     codeview help            Show this help
+
+    codeview export          Write .codeview/report.md for sharing
+      --out <file|->         Write to another file, or "-" for stdout
+      --min-severity <sev>   Only list issues at or above critical|high|medium|low
+      --tasks                List issues as a "- [ ]" fix checklist
+      --expand-low           Don't collapse low-severity issues
+      --no-links             Don't link file:line to GitHub
+      --no-redact            Keep secrets in code snippets (careful when sharing)
+      --project <path>, --report <path>, --demo   Choose the report, as for start
 
   Ports are auto-assigned in the range ${DEFAULT_PORT_START}-${DEFAULT_PORT_END}.
   State is tracked at ${STATE_FILE}
@@ -901,6 +994,9 @@ async function main() {
       break
     case 'open':
       cmdOpen()
+      break
+    case 'export':
+      cmdExport()
       break
     case 'help':
     case '--help':
