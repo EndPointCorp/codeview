@@ -127,6 +127,8 @@ Don't check every dimension on every file — it's wasteful. Check what's releva
 
 **Confidence.** Set `confidence` when a finding isn't clearly `high`. Use `medium` when it depends on code or configuration elsewhere that you couldn't fully verify. Use `low` for findings you believe but can't fully prove, for example dead code that a dynamic call (reflection, calls by computed name, plugins, templates) might still reach. Most `dead-code` and `orphaned-dependencies` findings in dynamic languages are `medium` or `low`. Still drop what you don't believe: `confidence` qualifies real findings, it doesn't make room for doubtful ones.
 
+**Never copy a secret's value into the report.** For a hardcoded password, API key, token, private key, or connection string with credentials, say what the secret is and where it lives (e.g. "the database password in `$PASS`"), never its value. This covers every field, `codeSnippet` included: show the line with the value replaced by `[REDACTED]`, e.g. `my $PASS = '[REDACTED]';`. The report is shown in the dashboard, exported as Markdown, and shared, so a copied secret spreads further than the code it came from.
+
 ### Step 5: Severity Guidelines
 
 | Severity | Use for |
@@ -264,6 +266,7 @@ See `reference/incremental.md` for the full incremental strategy. Key points:
 ## What You Should NOT Do
 
 - ❌ Don't report issues you don't believe are real — false positives erode trust. A real finding you can't fully prove gets `confidence: "low"`, not a higher severity
+- ❌ Don't copy a secret's value into any field, `codeSnippet` included — name the secret and replace its value with `[REDACTED]`
 - ❌ Don't invent issues just to have findings
 - ❌ Don't report style preferences unless the project has enforced style rules
 - ❌ Don't analyze `node_modules`, `dist`, or other dependency/build output
