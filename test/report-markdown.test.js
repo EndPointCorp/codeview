@@ -71,6 +71,8 @@ test('values assigned to secret names are masked whole', () => {
     "password = 'correct horse battery staple'": 'correct horse battery staple', // spaces
     'mysql --password=Pr0dPassw0rd db': 'Pr0dPassw0rd', // flag
     'Server=db1;Database=shop;Password=Sq1Serv3rPw;': 'Sq1Serv3rPw', // connection string
+    'PGPASSWORD=secretvalue': 'secretvalue', // env var, no digit
+    'export REDISPASS=hunterhunter': 'hunterhunter',
   }
   for (const [line, value] of Object.entries(cases)) {
     for (const dimension of ['hardcoded-configuration', 'sensitive-data-exposure']) {
@@ -119,6 +121,9 @@ test('code and prose that mention secrets are not masked', () => {
     'final_token = token[:-1]',
     'TEMPORARY_KEYCHAIN_PASSWORD="$(openssl rand -base64 20)"',
     'print(f"password={password!r}")',
+    'PASSWORD=$(cat /run/secrets/db)',
+    'export GITHUB_TOKEN=${{ secrets.GITHUB_TOKEN }}',
+    'Password=Required',
   ]
   const prose = 'The password is hardcoded. Tokens: expire after 30 days. Secret: rotation should be automated.'
   const out = md([issue({ codeSnippet: kept.join('\n'), description: prose })])
