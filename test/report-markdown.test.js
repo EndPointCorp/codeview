@@ -73,6 +73,9 @@ test('values assigned to secret names are masked whole', () => {
     'Server=db1;Database=shop;Password=Sq1Serv3rPw;': 'Sq1Serv3rPw', // connection string
     'PGPASSWORD=secretvalue': 'secretvalue', // env var, no digit
     'export REDISPASS=hunterhunter': 'hunterhunter',
+    "my $dbpass = 'rootr00t';": 'rootr00t', // "pass" at the end of a name
+    'DB_PWD=/s3cret/path': '/s3cret/path', // only PWD and OLDPWD are directories
+    'Server=db1;PWD=Sq1Serv3rPw;': 'Sq1Serv3rPw',
   }
   for (const [line, value] of Object.entries(cases)) {
     for (const dimension of ['hardcoded-configuration', 'sensitive-data-exposure']) {
@@ -124,11 +127,24 @@ test('code and prose that mention secrets are not masked', () => {
     'PASSWORD=$(cat /run/secrets/db)',
     'export GITHUB_TOKEN=${{ secrets.GITHUB_TOKEN }}',
     'Password=Required',
+    "my $bypass = 'maintenance-mode';", // words that end in "pass"
+    "compass = 'north-west-2'",
+    'export BYPASS=maintenance',
+    'PWD=/var/www/app1', // the shell's working directory, not a password
+    'export OLDPWD=/srv/build42',
   ]
   const prose = 'The password is hardcoded. Tokens: expire after 30 days. Secret: rotation should be automated.'
   const out = md([issue({ codeSnippet: kept.join('\n'), description: prose })])
   for (const line of kept) assert.ok(out.includes(line), line)
   assert.ok(out.includes(prose))
+})
+
+test('a working-directory path is not masked in other findings either', () => {
+  const out = md([
+    issue({ dimension: 'hardcoded-configuration', codeSnippet: 'PWD=/var/www/app1' }),
+    issue({ id: 'i002', description: 'Deploys to /var/www/app1 by default.' }),
+  ])
+  assert.ok(out.includes('Deploys to /var/www/app1 by default.'), out)
 })
 
 test('long inputs are masked in linear time', () => {
