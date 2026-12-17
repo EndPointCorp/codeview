@@ -54,6 +54,32 @@ test('common secret formats are masked in every text field', () => {
   assert.ok(conn.includes('Bearer [REDACTED]'))
 })
 
+test('values assigned to secret-sounding keys are masked, variables and prose are not', () => {
+  const secrets = {
+    'password: Hunter2Secret': 'Hunter2Secret',
+    "my $PASS = 'Wint3r-Sal3s-2019';": 'Wint3r-Sal3s-2019',
+    'DB_PASSWORD=Sup3rS3cretValue': 'Sup3rS3cretValue',
+    'api_key => "abcd1234efgh"': 'abcd1234efgh',
+    '{"token": "tok_9f8e7d6c5b"}': 'tok_9f8e7d6c5b',
+    'SECRET_KEY = "django-insecure-xyz123"': 'django-insecure-xyz123',
+  }
+  for (const [line, value] of Object.entries(secrets)) {
+    const out = md([issue({ dimension: 'hardcoded-configuration', codeSnippet: line, description: `Found ${line} here.` })])
+    assert.ok(!out.includes(value), `${line}\n${out}`)
+  }
+  const kept = [
+    'my $dbh = DBI->connect($DSN, $USER, $PASS);',
+    'password => $cfg{db_password},',
+    'my ($password) = @_;',
+    'return md5_hex($password);',
+    'if ($token eq $expected) { ... }',
+    'token_count = 42',
+  ]
+  const out = md([issue({ codeSnippet: kept.join('\n'), description: 'The password is hardcoded and the token never expires.' })])
+  for (const line of kept) assert.ok(out.includes(line), line)
+  assert.ok(out.includes('The password is hardcoded and the token never expires.'))
+})
+
 test('--no-redact keeps everything', () => {
   const out = md([issue({
     dimension: 'sensitive-data-exposure', description: 'sk-proj-abcdefghijklmnop', codeSnippet: "x = 'Wint3r-Sal3s-2019'",
