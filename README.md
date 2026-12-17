@@ -191,6 +191,10 @@ First run scans the entire codebase. Subsequent runs only re-analyze:
 
 Findings are merged into the existing report so old analysis isn't lost.
 
+To force a full rescan, delete `.codeview/state.json` and run `/codeview` again.
+
+**Reports made before December 10, 2026** may contain a hardcoded secret's real value in a finding (the analyzer used to copy it). Run `/codeview` again to clean them: every scan, incremental or not, now replaces copied secret values with `[REDACTED]`. If you shared or exported the old report, treat the secret as exposed and rotate it.
+
 ## JSON Schema
 
 See [`SCHEMA.md`](SCHEMA.md) for the full report format.

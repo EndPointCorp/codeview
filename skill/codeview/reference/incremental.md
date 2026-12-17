@@ -43,7 +43,7 @@ Preferred when the project is a git repo:
 
 1. Read `state.lastCommit` from `state.json`
 2. Read `HEAD` commit SHA
-3. If they match and working tree is clean → nothing to do (report is current)
+3. If they match and working tree is clean → nothing to re-analyze; apply the "Unchanged Report Policy" below
 4. Otherwise, get changed files:
    ```bash
    git diff --name-only <lastCommit> HEAD
@@ -78,10 +78,11 @@ After re-analyzing changed files:
 1. Load existing `report.json`
 2. Remove all issues whose `file` is in the changed set
 3. Append new issues from the re-analysis
-4. Rebuild the tree (recompute `issueCount` and `status` for affected directories)
-5. Recompute `overall` totals (`score`, `byDimension`, `bySeverity`)
-6. Update `generatedAt`
-7. Write back
+4. Scrub carried-over issues: in every issue kept from the old report, replace any copied secret value with `[REDACTED]` (see "Never copy a secret's value into the report" in `SKILL.md` Step 4). Reports made before that rule can hold a real password or key in `title`, `description`, `suggestion` or `codeSnippet`. Check `sensitive-data-exposure` and `hardcoded-configuration` issues at least, reading the line at the issue's location to see which value is the secret.
+5. Rebuild the tree (recompute `issueCount` and `status` for affected directories)
+6. Recompute `overall` totals (`score`, `byDimension`, `bySeverity`)
+7. Update `generatedAt`
+8. Write back
 
 ## What Counts as "Changed"
 
@@ -115,7 +116,8 @@ For large codebases on first run, consider:
 
 If no files changed and `lastCommit` matches HEAD:
 - Touch `state.lastRun` (update timestamp)
-- Do NOT rewrite `report.json` (preserve previous `generatedAt`)
+- Scrub copied secret values as in "Merging Findings" step 4. If that changed anything, write `report.json` back (keep `generatedAt`) and say how many issues were scrubbed
+- Otherwise do NOT rewrite `report.json` (preserve previous `generatedAt`)
 - Output: "No changes since last scan"
 
 ## Force Full Rescan

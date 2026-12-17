@@ -261,6 +261,7 @@ See `reference/incremental.md` for the full incremental strategy. Key points:
 - Preserve existing findings for unchanged files
 - Remove issues for deleted files
 - Merge new findings into existing report
+- Replace any secret value copied into a carried-over finding with `[REDACTED]`, even when nothing changed
 - Update state file with new commit SHA
 
 ## What You Should NOT Do
