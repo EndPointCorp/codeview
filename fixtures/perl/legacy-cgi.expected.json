@@ -234,6 +234,16 @@
       ],
       "minSeverity": "low",
       "why": "$DB::single = 1 debugger breakpoint left in"
+    },
+    {
+      "id": "L24",
+      "file": ".perl-version",
+      "line": 1,
+      "dimensions": [
+        "known-vulnerabilities"
+      ],
+      "minSeverity": "medium",
+      "why": ".perl-version pins Perl 5.16.3, long out of upstream support"
     }
   ],
   "niceToFind": [
@@ -264,15 +274,6 @@
         "orphaned-dependencies"
       ],
       "why": "Text::CSV_XS is declared but never used"
-    },
-    {
-      "id": "N04",
-      "file": ".perl-version",
-      "line": 1,
-      "dimensions": [
-        "known-vulnerabilities"
-      ],
-      "why": ".perl-version pins Perl 5.16.3, long out of upstream support"
     },
     {
       "id": "N05",
