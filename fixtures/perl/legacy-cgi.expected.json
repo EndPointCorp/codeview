@@ -234,6 +234,16 @@
       ],
       "minSeverity": "low",
       "why": "$DB::single = 1 debugger breakpoint left in"
+    },
+    {
+      "id": "L24",
+      "file": ".perl-version",
+      "line": 1,
+      "dimensions": [
+        "known-vulnerabilities"
+      ],
+      "minSeverity": "medium",
+      "why": ".perl-version pins Perl 5.16.3, long out of upstream support"
     }
   ],
   "niceToFind": [
@@ -264,15 +274,6 @@
         "orphaned-dependencies"
       ],
       "why": "Text::CSV_XS is declared but never used"
-    },
-    {
-      "id": "N04",
-      "file": "cpanfile",
-      "line": 1,
-      "dimensions": [
-        "known-vulnerabilities"
-      ],
-      "why": "Targets Perl 5.16, long out of upstream support"
     },
     {
       "id": "N05",
@@ -351,6 +352,12 @@
         "silent-error-handling"
       ],
       "why": "Three-argument open with 'or die' is correct"
+    },
+    {
+      "path": "cpanfile",
+      "line": 1,
+      "tolerance": 0,
+      "why": "requires 'perl', '5.016' is a minimum version, so nothing on this line is a finding; the end-of-life finding belongs on .perl-version (L24), which pins the runtime"
     }
   ],
   "maxSeverityOfOtherFindings": null

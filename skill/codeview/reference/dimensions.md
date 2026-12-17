@@ -56,7 +56,7 @@ Dependencies with known CVEs.
 **Detection:**
 - Parse the project's lockfiles or pinned dependency manifests (e.g. `package-lock.json`, `requirements.txt`, `Cargo.lock`, `go.sum`)
 - Cross-reference with OSV / the ecosystem's advisory database, if available
-- An end-of-life language runtime or interpreter is also reported here (see `SKILL.md` Step 2)
+- An end-of-life language runtime or interpreter is also reported here when every version the project allows is end-of-life (an exact pin, or a range capped below the supported versions); a minimum version alone is not (see `SKILL.md` Step 2)
 
 **Example:**
 ```
