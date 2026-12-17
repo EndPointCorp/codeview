@@ -357,10 +357,7 @@
       "path": "cpanfile",
       "line": 1,
       "tolerance": 0,
-      "dimensions": [
-        "known-vulnerabilities"
-      ],
-      "why": "requires 'perl', '5.016' is a minimum version; the end-of-life finding belongs on .perl-version, which pins the runtime"
+      "why": "requires 'perl', '5.016' is a minimum version, so nothing on this line is a finding; the end-of-life finding belongs on .perl-version (L24), which pins the runtime"
     }
   ],
   "maxSeverityOfOtherFindings": null

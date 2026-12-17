@@ -140,10 +140,7 @@
       "path": "cpanfile",
       "line": 1,
       "tolerance": 0,
-      "dimensions": [
-        "known-vulnerabilities"
-      ],
-      "why": "requires 'perl', '5.036' is a minimum version, not the deployed runtime; nothing pins an end-of-life Perl"
+      "why": "requires 'perl', '5.036' is a minimum version, not the deployed runtime, so nothing on this line is a finding; nothing pins an end-of-life Perl"
     }
   ],
   "maxSeverityOfOtherFindings": "medium"
