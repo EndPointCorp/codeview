@@ -54,30 +54,82 @@ test('common secret formats are masked in every text field', () => {
   assert.ok(conn.includes('Bearer [REDACTED]'))
 })
 
-test('values assigned to secret-sounding keys are masked, variables and prose are not', () => {
-  const secrets = {
-    'password: Hunter2Secret': 'Hunter2Secret',
-    "my $PASS = 'Wint3r-Sal3s-2019';": 'Wint3r-Sal3s-2019',
-    'DB_PASSWORD=Sup3rS3cretValue': 'Sup3rS3cretValue',
-    'api_key => "abcd1234efgh"': 'abcd1234efgh',
-    '{"token": "tok_9f8e7d6c5b"}': 'tok_9f8e7d6c5b',
-    'SECRET_KEY = "django-insecure-xyz123"': 'django-insecure-xyz123',
+test('values assigned to secret names are masked whole', () => {
+  const cases = {
+    'password: Hunter2Secret': 'Hunter2Secret', // YAML
+    'DB_PASSWORD=Sup3rS3cretValue': 'Sup3rS3cretValue', // .env
+    'export API_TOKEN=abc123def456': 'abc123def456', // shell
+    "my $PASS = 'Wint3r-Sal3s-2019';": 'Wint3r-Sal3s-2019', // Perl
+    'api_key => "abcd1234efgh"': 'abcd1234efgh', // Perl/Ruby hash
+    '{"token": "tok_9f8e7d6c5b"}': 'tok_9f8e7d6c5b', // JSON
+    'SECRET_KEY = "django-insecure-xyz123"': 'django-insecure-xyz123', // Python
+    "const accessToken = 'eyJhbGciOiJIUzI1'": 'eyJhbGciOiJIUzI1', // JS camelCase
+    'clientSecret: "cs_live_abcdef"': 'cs_live_abcdef',
+    'apiKey := "k-1234567890"': 'k-1234567890', // Go
+    'password = `templ8te-secret`': 'templ8te-secret', // backticks
+    "password = 'Sup3rS;ecret,x)'": 'Sup3rS;ecret,x)', // punctuation inside
+    "password = 'correct horse battery staple'": 'correct horse battery staple', // spaces
+    'mysql --password=Pr0dPassw0rd db': 'Pr0dPassw0rd', // flag
+    'Server=db1;Database=shop;Password=Sq1Serv3rPw;': 'Sq1Serv3rPw', // connection string
   }
-  for (const [line, value] of Object.entries(secrets)) {
-    const out = md([issue({ dimension: 'hardcoded-configuration', codeSnippet: line, description: `Found ${line} here.` })])
-    assert.ok(!out.includes(value), `${line}\n${out}`)
+  for (const [line, value] of Object.entries(cases)) {
+    for (const dimension of ['hardcoded-configuration', 'sensitive-data-exposure']) {
+      const out = md([issue({ dimension, codeSnippet: line, description: `Found ${line} here.` })])
+      assert.ok(!out.includes(value), `${dimension}: ${line}\n${out}`)
+      // Masked whole: no tail of the value is left right after the marker.
+      for (let k = 1; k < value.length; k++) {
+        assert.ok(!out.includes('[REDACTED]' + value.slice(k)), `partly masked: ${line}`)
+      }
+    }
   }
+})
+
+test('a private key assigned to a secret name is masked whole', () => {
+  const key = '-----BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEA\n-----END RSA PRIVATE KEY-----'
+  for (const line of [`JWT_SECRET="${key}"`, `jwt_secret: ${key}`]) {
+    const out = md([issue({ dimension: 'hardcoded-configuration', codeSnippet: line })])
+    assert.ok(!out.includes('MIIEowIBAAKCAQEA'), out)
+  }
+})
+
+test('code and prose that mention secrets are not masked', () => {
   const kept = [
     'my $dbh = DBI->connect($DSN, $USER, $PASS);',
     'password => $cfg{db_password},',
     'my ($password) = @_;',
     'return md5_hex($password);',
     'if ($token eq $expected) { ... }',
-    'token_count = 42',
+    'token_count = 123456',
+    'password = request.form["password"]',
+    "password = os.getenv('DB_PASSWORD')",
+    'const password = req.body.password',
+    'secret = settings.SECRET_KEY',
+    'password: process.env.DB_PASSWORD',
+    'password_hash = hashlib.sha256(password.encode()).hexdigest()',
+    '  password: string',
+    '  apiKey: string;',
+    '  token: Option<String>,',
+    'tokenizer = AutoTokenizer.from_pretrained("bert-base-uncased")',
+    'passport: require("passport")',
+    "console.log(pass ? 'RESULT: pass' : 'RESULT: FAIL')",
+    'password: ${DB_PASSWORD}',
+    'if (password == "letmein123") {',
+    '    password=password,',
+    'def open(self, mode="r", pwd=None):',
+    'final_token = token[:-1]',
+    'TEMPORARY_KEYCHAIN_PASSWORD="$(openssl rand -base64 20)"',
+    'print(f"password={password!r}")',
   ]
-  const out = md([issue({ codeSnippet: kept.join('\n'), description: 'The password is hardcoded and the token never expires.' })])
+  const prose = 'The password is hardcoded. Tokens: expire after 30 days. Secret: rotation should be automated.'
+  const out = md([issue({ codeSnippet: kept.join('\n'), description: prose })])
   for (const line of kept) assert.ok(out.includes(line), line)
-  assert.ok(out.includes('The password is hardcoded and the token never expires.'))
+  assert.ok(out.includes(prose))
+})
+
+test('long inputs are masked in linear time', () => {
+  const start = Date.now()
+  md([issue({ codeSnippet: 'secret_'.repeat(40000), description: 'password'.repeat(20000) })])
+  assert.ok(Date.now() - start < 1000, `${Date.now() - start} ms`)
 })
 
 test('--no-redact keeps everything', () => {
