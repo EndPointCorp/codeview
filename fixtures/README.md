@@ -99,7 +99,8 @@ Since #13 (issue #9), the skill reports an end-of-life runtime only when every
 version the project allows is end-of-life, and both answer keys check this:
 `legacy-cgi` pins 5.16.3 in `.perl-version` (planted issue L24), while
 `modern-clean` declares only a minimum version. One scan of each with that
-skill: `legacy-cgi` 22/23 planted issues (L12 missed), L24 found, 0 false
+skill: `legacy-cgi` 22/23 planted issues in the right dimension and 23/23 at
+the right line (L11 filed under `broken-implementation`), L24 found, 0 false
 positives; `modern-clean` 0 false positives and no end-of-life finding.
 
 The skill already found nearly every planted bug before any Perl work, and
