@@ -201,7 +201,7 @@
       "severity": "critical",
       "title": "Hardcoded JWT secret in source code",
       "description": "A JWT signing secret is hardcoded as a string literal. If this file is ever committed to a public repo or leaked, anyone can forge valid tokens. Secrets should always come from environment variables or a secret manager.",
-      "codeSnippet": "const JWT_SECRET = 'super-secret-key-do-not-share'\n\nexport function signToken(payload) {\n  return jwt.sign(payload, JWT_SECRET)\n}",
+      "codeSnippet": "const JWT_SECRET = '[REDACTED]'\n\nexport function signToken(payload) {\n  return jwt.sign(payload, JWT_SECRET)\n}",
       "suggestion": "Load JWT_SECRET from process.env.JWT_SECRET with a startup check that errors if missing. Rotate the current secret since it's been committed.",
       "references": [
         "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"
