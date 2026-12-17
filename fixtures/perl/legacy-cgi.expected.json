@@ -267,12 +267,12 @@
     },
     {
       "id": "N04",
-      "file": "cpanfile",
+      "file": ".perl-version",
       "line": 1,
       "dimensions": [
         "known-vulnerabilities"
       ],
-      "why": "Targets Perl 5.16, long out of upstream support"
+      "why": ".perl-version pins Perl 5.16.3, long out of upstream support"
     },
     {
       "id": "N05",
@@ -351,6 +351,15 @@
         "silent-error-handling"
       ],
       "why": "Three-argument open with 'or die' is correct"
+    },
+    {
+      "path": "cpanfile",
+      "line": 1,
+      "tolerance": 0,
+      "dimensions": [
+        "known-vulnerabilities"
+      ],
+      "why": "requires 'perl', '5.016' is a minimum version; the end-of-life finding belongs on .perl-version, which pins the runtime"
     }
   ],
   "maxSeverityOfOtherFindings": null

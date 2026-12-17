@@ -53,7 +53,9 @@ Count files per language by extension. Files without an extension (common for sc
 
 Determine the **target language/runtime version** where the project declares it (version pragmas, manifest fields, version files, CI config, Dockerfile base images). Record it in `techStack.runtime` (e.g. `"python 3.11"`). If it can't be determined, say so in `notes`.
 
-If the target runtime is **end-of-life or no longer supported** upstream, report it once as a `known-vulnerabilities` issue (typically `high`), attached to the file and line that declare the version. This is a finding about the platform, independent of how the code is written.
+If the project **pins or deploys** a runtime that is **end-of-life or no longer supported** upstream, report it once as a `known-vulnerabilities` issue (typically `high`), attached to the file and line that pin it. This is a finding about the platform, independent of how the code is written. A runtime is pinned or deployed by a container base image (Dockerfile), a version file (`.tool-versions`, `.nvmrc`, `.python-version`, `.perl-version`, …), CI or deployment configuration that runs only end-of-life versions, or code that can't run on any supported version.
+
+A **minimum** version (a `requires` line for the language in a manifest, `engines` in `package.json`, `python_requires`, the `go` line in `go.mod`, a version pragma) only says the code runs on that version *or later*. Use it as the target version for judging code (Step 4) and record it in `techStack.runtime` (e.g. `"perl >= 5.36"`), but don't report it as end-of-life: the project may well be deployed on a supported version.
 
 Populate `techStack` in the report. Add a `notes` field with any interesting observations (monorepo structure, unusual layout, etc.).
 
@@ -121,7 +123,7 @@ Don't check every dimension on every file — it's wasteful. Check what's releva
 **Before reporting an issue, confirm it is real in this project:**
 - **Check whether something already handles it.** Project configuration, imports, framework defaults, or language settings often make an apparent problem safe — e.g. a database handle configured to raise on error, a module that turns unchecked I/O failures into exceptions, a framework that escapes template output by default, or a pragma/import that enables strict mode. Look for these before flagging.
 - **Judge against the target version — don't flag "not modern".** Only recommend language features available in the project's target version. If the version is unknown, assume an older one and don't recommend newer features. Code that is valid for its target version but written in an older style is not an issue.
-- **Do flag what the target version no longer supports.** Constructs that are deprecated, removed, or invalid in the target version are real findings, and so is an end-of-life runtime (Step 2).
+- **Do flag what the target version no longer supports.** Constructs that are deprecated, removed, or invalid in the target version are real findings, and so is an end-of-life runtime that the project pins or deploys (Step 2). A minimum version alone isn't one.
 - **Respect the project's established idioms.** A pattern that is conventional in the language or framework isn't a finding just because it would be unusual elsewhere.
 - **Don't execute project code.** Read it. Some "check" commands (e.g. compiling or syntax-checking with the interpreter) run code at load time; avoid them on untrusted repositories. For example, `perl -c` executes every `BEGIN` block and `use` statement.
 

@@ -24,8 +24,8 @@ was planted.
 
 | Fixture | What it tests |
 |---------|---------------|
-| `perl/legacy-cgi` | A CGI/DBI shop targeting Perl 5.16 with 22 planted issues: SQL and shell injection, CGI.pm list-context `param`, XSS, a hardcoded password, `return undef` in list context, `\|\|` vs `//`, lexical `sort`, stale `$1`, `==` on strings, `open ... \|\| die`, and more. Also checks that the end-of-life Perl target is reported, that an extensionless script (`cgi-bin/report`) is detected and that the Carton `local/` folder is skipped. Smartmatch (`~~`) is a minor issue only: it is valid on the 5.16 target. |
-| `perl/modern-clean` | A Mojolicious app targeting Perl 5.36 written with correct idioms that look suspicious to a non-Perl reviewer: `use v5.36` without `use strict`, unchecked DBI calls under `RaiseError`, `autodie`, bare `return;`, `return undef` in an `under` callback, `eval { $dbh->rollback }`, quoted heredoc SQL, list-form `system`. Measures false positives. Test-coverage findings (medium or lower) are expected: the web routes and `Notes::Export` have no tests. |
+| `perl/legacy-cgi` | A CGI/DBI shop targeting Perl 5.16 with 22 planted issues: SQL and shell injection, CGI.pm list-context `param`, XSS, a hardcoded password, `return undef` in list context, `\|\|` vs `//`, lexical `sort`, stale `$1`, `==` on strings, `open ... \|\| die`, and more. Also checks that the end-of-life Perl pinned in `.perl-version` is reported there, and not on the `cpanfile` minimum version, that an extensionless script (`cgi-bin/report`) is detected and that the Carton `local/` folder is skipped. Smartmatch (`~~`) is a minor issue only: it is valid on the 5.16 target. |
+| `perl/modern-clean` | A Mojolicious app targeting Perl 5.36 written with correct idioms that look suspicious to a non-Perl reviewer: `use v5.36` without `use strict`, unchecked DBI calls under `RaiseError`, `autodie`, bare `return;`, `return undef` in an `under` callback, `eval { $dbh->rollback }`, quoted heredoc SQL, list-form `system`. Measures false positives, including an end-of-life finding for the `requires 'perl', '5.036'` minimum version. Test-coverage findings (medium or lower) are expected: the web routes and `Notes::Export` have no tests. |
 
 ## Running an evaluation
 
@@ -93,6 +93,9 @@ saying Perl 5.36 is end-of-life. That finding fails the fixture's severity
 limit: `requires 'perl', '5.036'` is a minimum version, not the runtime the app
 is deployed on, so it is arguably a false positive. A separate run of `1d061c7`
 alone did not report it, so it may be run-to-run variation.
+Since #9, the skill reports an end-of-life runtime only when the project pins
+or deploys it, and both answer keys check this: `legacy-cgi` pins 5.16.3 in
+`.perl-version`, while `modern-clean` declares only a minimum version.
 
 The skill already found nearly every planted bug before any Perl work, and
 none of the versions flagged the correct Perl idioms in `modern-clean`. These
