@@ -69,20 +69,29 @@ Fallback when there's no git repo:
    - Hash changed → re-analyze
    - File missing → remove from report
    - Hash matches → skip
-4. Update `state.fileHashes`
+4. If every hash matches and no file is new or missing → nothing to re-analyze; apply the "Unchanged Report Policy" below
+5. Update `state.fileHashes`
 
 ## Merging Findings
 
 After re-analyzing changed files:
 
 1. Load existing `report.json`
-2. Remove all issues whose `file` is in the changed set
-3. Append new issues from the re-analysis
-4. Scrub carried-over issues: in every issue kept from the old report, replace any copied secret value with `[REDACTED]` (see "Never copy a secret's value into the report" in `SKILL.md` Step 4). Reports made before that rule can hold a real password or key in `title`, `description`, `suggestion` or `codeSnippet`. Check `sensitive-data-exposure` and `hardcoded-configuration` issues at least, reading the line at the issue's location to see which value is the secret.
-5. Rebuild the tree (recompute `issueCount` and `status` for affected directories)
-6. Recompute `overall` totals (`score`, `byDimension`, `bySeverity`)
-7. Update `generatedAt`
-8. Write back
+2. Collect the secret values it copied (see "Scrubbing Copied Secrets"), before removing anything
+3. Remove all issues whose `file` is in the changed set
+4. Append new issues from the re-analysis
+5. Replace the collected values in every issue (see "Scrubbing Copied Secrets")
+6. Rebuild the tree (recompute `issueCount` and `status` for affected directories)
+7. Recompute `overall` totals (`score`, `byDimension`, `bySeverity`)
+8. Update `generatedAt`
+9. Write back
+
+## Scrubbing Copied Secrets
+
+Reports made before the rule "Never copy a secret's value into the report" (`SKILL.md` Step 4) can hold a real password, key or token, not only in the finding about the secret but in any finding that mentions it (one about logging the password, for example). Every scan cleans them, in two passes:
+
+1. **Collect the values.** For each issue about a hardcoded secret (usually `sensitive-data-exposure` or `hardcoded-configuration`, but also any other issue whose text mentions a password, key, token or credential), find the secret's literal value: read the source at the issue's location, following a variable to where it is assigned if the line only uses it (`connect($DSN, $USER, $PASS)` → `my $PASS = '…'`). If the source no longer holds the value, take it from the issue's own `codeSnippet` or `description`. Collect values, not variable names.
+2. **Replace them everywhere.** Replace every occurrence of each collected value with `[REDACTED]` in the `title`, `description`, `suggestion` and `codeSnippet` of every issue, whatever its dimension or file. Also replace any value that is plainly a secret on its own: a known key or token format (`sk-…`, `AKIA…`, `ghp_…`), a private key block, or a password inside a URL.
 
 ## What Counts as "Changed"
 
@@ -114,11 +123,11 @@ For large codebases on first run, consider:
 
 ## Unchanged Report Policy
 
-If no files changed and `lastCommit` matches HEAD:
+If nothing changed (git: `lastCommit` matches HEAD and the working tree is clean; no git: every file hash matches):
 - Touch `state.lastRun` (update timestamp)
-- Scrub copied secret values as in "Merging Findings" step 4. If that changed anything, write `report.json` back (keep `generatedAt`) and say how many issues were scrubbed
-- Otherwise do NOT rewrite `report.json` (preserve previous `generatedAt`)
-- Output: "No changes since last scan"
+- Scrub copied secrets (see "Scrubbing Copied Secrets")
+- If scrubbing changed anything, write `report.json` back, keeping `generatedAt`, and output: "No changes since last scan. Removed copied secret values from N issues."
+- Otherwise do NOT rewrite `report.json` (preserve previous `generatedAt`), and output: "No changes since last scan"
 
 ## Force Full Rescan
 
