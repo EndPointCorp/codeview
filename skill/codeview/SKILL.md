@@ -217,7 +217,7 @@ Process:
 1. Ensure `.codeview/` exists
 2. Write `.codeview/report.json.tmp` with full JSON
 3. Rename to `.codeview/report.json` (atomic)
-4. Update `.codeview/state.json` with new `lastCommit`, `lastRun`, and `fileHashes`
+4. Update `.codeview/state.json` with new `lastCommit`, `lastRun`, and `fileHashes`, and set `secretsScrubbed` to `true`
 
 ### Step 9: Report Summary
 
@@ -267,6 +267,7 @@ See `reference/incremental.md` for the full incremental strategy. Key points:
 - Preserve existing findings for unchanged files
 - Remove issues for deleted files
 - Merge new findings into existing report
+- Once per report, replace any secret value copied into a carried-over finding with `[REDACTED]`, even when nothing changed (`secretsScrubbed` in the state file records that it's done)
 - Update state file with new commit SHA
 
 ## What You Should NOT Do
